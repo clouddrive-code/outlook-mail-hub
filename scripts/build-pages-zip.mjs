@@ -8,7 +8,7 @@
  * use the Worker deployment for those.
  * Uses the system `zip` if present, else falls back to a stored-zip writer.
  */
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { cpSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -20,12 +20,17 @@ mkdirSync(stage, { recursive: true });
 
 // Static frontend at zip root
 cpSync(join(root, 'public'), stage, { recursive: true });
+for (const rel of ['assets/app.js','assets/i18n.js','assets/share.js','assets/style.css','assets/share.css']) {
+  const f = join(stage, rel);
+  if (existsSync(f)) writeFileSync(f, (await transform(readFileSync(f,'utf8'), { loader: rel.endsWith('.css')?'css':'js', minify:true })).code);
+}
 
 // Bundle each Pages Function entry (they import src/index.ts app)
 for (const entry of ['functions/api/[[route]].ts', 'functions/s/[[route]].ts']) {
   await build({
     entryPoints: [join(root, entry)],
     bundle: true,
+    minify: true,
     format: 'esm',
     platform: 'neutral',
     target: 'es2022',

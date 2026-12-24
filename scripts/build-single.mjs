@@ -5,7 +5,7 @@
  * ADMIN_PASSWORD / COOKIE_SECRET -> add cron triggers
  * "0,30 * * * *" and "15 * * * *". Tables auto-create on first request.
  */
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -24,6 +24,10 @@ function collect(dir, out = {}) {
 }
 
 const assets = collect(publicDir);
+for (const [path, body] of Object.entries(assets)) {
+  const loader = path.endsWith('.js') ? 'js' : path.endsWith('.css') ? 'css' : null;
+  if (loader) assets[path] = (await transform(body, { loader, minify: true })).code;
+}
 try {
   writeFileSync(
     stubPath,
@@ -33,6 +37,7 @@ try {
   const result = await build({
     entryPoints: [join(root, 'src/index.ts')],
     bundle: true,
+    minify: true,
     format: 'esm',
     platform: 'neutral',
     target: 'es2022',
