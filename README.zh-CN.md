@@ -200,6 +200,10 @@ npm run dev           # wrangler dev
 | 安全 | 密码登录 | 登录限流、安全头、审计日志、健康检查 |
 | 批量 | 导入/导出/删除 | + 批量测试分类、分享收码链接 |
 
+## 社区
+
+[LINUX DO](https://linux.do)
+
 ## 许可证
 
 [GPL-3.0-or-later](./LICENSE)。衍生作品也必须以 GPL-3.0 开源并提供完整源代码。
