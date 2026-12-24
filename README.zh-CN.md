@@ -23,7 +23,8 @@ Outlook Mail Hub 是一个自托管的 Outlook / 微软邮箱批量管理控制�
 
 | 仪表盘 | 三栏工作台与验证码雷达 |
 |---|---|
-| ![仪表盘](docs/dashboard.png) | ![工作台](docs/workbench.png) |
+| ![Dashboard](docs/dashboard.png) | ![Accounts](docs/accounts.png) |
+| ![Workbench](docs/workbench.png) | ![Settings](docs/settings.png) |
 
 ## 功能一览
 
