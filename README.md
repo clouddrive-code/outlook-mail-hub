@@ -23,7 +23,7 @@ Outlook Mail Hub is a self-hosted console for managing many Outlook / Microsoft 
 
 | Dashboard | Workbench & Code Radar |
 |---|---|
-| ![Dashboard](docs/dashboard.webp) | ![Workbench](docs/workbench.webp) |
+| ![Dashboard](docs/dashboard.png) | ![Workbench](docs/workbench.png) |
 
 ## Highlights
 
