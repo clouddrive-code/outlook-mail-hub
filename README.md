@@ -24,32 +24,38 @@ The UI is black & white minimal throughout. Existing cf-outlook-email databases 
 
 ## Deploy
 
+**Yes — both forms are supported:** upload the ZIP to Cloudflare Pages, or paste the single file into a Worker. You don't need to build anything yourself: GitHub Actions automatically builds both on every push to `main`, and every `v*` tag publishes them on the [Releases page](https://github.com/clouddrive-code/outlook-mail-hub/releases):
+
+- `outlook-mail-hub-worker.js` — single-file Worker (full version, cron token rotation runs)
+- `outlook-mail-hub-pages.zip` — Pages Direct Upload package
+- `*.sha256` — checksums (`sha256sum -c <file>.sha256`)
+
+Download from Releases (stable versions) or from the latest **Release builds** workflow run's artifacts (every `main` push, kept 30 days), then follow option 2 or 3 below. Building locally with `npm run build:single` / `npm run build:pages-zip` produces the same files.
+
 ### 1. One click (GitHub → Cloudflare)
 
 Click **Deploy to Cloudflare** above. It provisions a D1 database (binding `DB`) from `wrangler.jsonc` and prompts for secrets (see `.dev.vars.example`): set `COOKIE_SECRET` (required, long random string) and `ADMIN_PASSWORD`. Tables are created automatically on first request; cron triggers come from `wrangler.jsonc`.
 
-### 2. Single-file Worker (paste deploy)
+### 2. Single-file Worker (paste deploy, no GitHub binding)
 
-```bash
-npm install
-npm run build:single   # -> dist/worker.js (frontend inlined, ~406 KiB)
-```
+Download `outlook-mail-hub-worker.js` from [Releases](https://github.com/clouddrive-code/outlook-mail-hub/releases) (or build it: `npm install && npm run build:single` → `dist/worker.js`, frontend inlined, ~406 KiB). Then in the Cloudflare dashboard:
 
-Create a Worker in the Cloudflare dashboard, paste `dist/worker.js`, then:
+1. Workers & Pages → Create → Worker, name it (e.g. `outlook-mail-hub`), deploy the placeholder, then **Edit code**, replace everything with the file's contents, and deploy.
+2. Settings → Bindings: create/bind a D1 database with binding name **`DB`**.
+3. Settings → Variables and Secrets: add secrets **`ADMIN_PASSWORD`** and **`COOKIE_SECRET`** (long random string), then redeploy.
+4. Settings → Triggers: add cron triggers **`0,30 * * * *`** and **`15 * * * *`** for token rotation / mail push.
 
-1. Bind a D1 database as **`DB`** (Settings → Bindings).
-2. Set secrets **`ADMIN_PASSWORD`** and **`COOKIE_SECRET`**.
-3. Add cron triggers **`0,30 * * * *`** and **`15 * * * *`** for token rotation / mail push.
-
-No GitHub connection needed; tables auto-create on first request. To reuse an existing cf-outlook-email database, bind that same D1 database — your accounts carry over.
+No GitHub connection needed; tables auto-create on first request. To reuse an existing cf-outlook-email database, bind that same D1 database — your accounts carry over. To upgrade later, download the newer `outlook-mail-hub-worker.js` and paste it over the old code (bindings/secrets/crons stay).
 
 ### 3. Cloudflare Pages (upload ZIP)
 
-```bash
-npm run build:pages-zip   # -> dist/outlook-mail-hub-pages.zip
-```
+Download `outlook-mail-hub-pages.zip` from [Releases](https://github.com/clouddrive-code/outlook-mail-hub/releases) (or build it: `npm run build:pages-zip`). Then:
 
-Upload the ZIP via Pages → Create → Direct Upload, then bind D1 as **`DB`** and set `ADMIN_PASSWORD` / `COOKIE_SECRET` in project settings.
+1. Workers & Pages → Create → Pages → **Upload assets** (Direct Upload), name the project, upload the ZIP, deploy.
+2. Project Settings → Bindings: bind a D1 database as **`DB`** (create one under Storage & Databases → D1 first if needed).
+3. Settings → Variables and Secrets: set **`ADMIN_PASSWORD`** and **`COOKIE_SECRET`**, then redeploy (Deployments → Retry / upload again) so bindings take effect.
+
+Tables auto-create on first request. To upgrade, upload the newer ZIP as a new deployment.
 
 > ⚠️ **Pages has no Cron Triggers**: automatic token rotation and Telegram push do **not** run on Pages. Everything else (accounts, mail, share links, multi-user) works. Use the Worker deployment if you need rotation.
 

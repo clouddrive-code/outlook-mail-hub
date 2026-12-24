@@ -24,32 +24,38 @@
 
 ## 部署
 
+**两种方式都支持**：把 ZIP 上传到 Cloudflare Pages，或把单文件粘贴到 Worker。不需要自己构建：GitHub Actions 在每次推送 `main` 时自动生成两个版本，每个 `v*` 标签还会发布到 [Releases 页面](https://github.com/clouddrive-code/outlook-mail-hub/releases)：
+
+- `outlook-mail-hub-worker.js` — Worker 单文件（完整版，定时刷新 token 可运行）
+- `outlook-mail-hub-pages.zip` — Pages 直接上传包
+- `*.sha256` — 校验文件（`sha256sum -c <文件>.sha256`）
+
+从 Releases 下载稳定版，或从最新一次 **Release builds** 工作流的 artifacts 下载每次 `main` 推送的构建（保留 30 天），然后按下面第 2 或第 3 种方式部署。本地执行 `npm run build:single` / `npm run build:pages-zip` 生成的也是同样的文件。
+
 ### 1. GitHub 一键部署到 Cloudflare
 
 点击上方 **Deploy to Cloudflare** 按钮：按 `wrangler.jsonc` 自动创建 D1 数据库（绑定名 `DB`）并提示填写密钥（见 `.dev.vars.example`）：`COOKIE_SECRET`（必填，长随机字符串）和 `ADMIN_PASSWORD`。首次访问自动建表，Cron 触发器随配置生效。
 
 ### 2. Worker 单文件部署（粘贴部署，不绑 GitHub）
 
-```bash
-npm install
-npm run build:single   # 生成 dist/worker.js（前端已内联，约 406 KiB）
-```
+从 [Releases](https://github.com/clouddrive-code/outlook-mail-hub/releases) 下载 `outlook-mail-hub-worker.js`（或本地构建：`npm install && npm run build:single` 生成 `dist/worker.js`，前端已内联，约 406 KiB）。然后在 Cloudflare 控制台：
 
-在 Cloudflare 控制台新建 Worker，粘贴 `dist/worker.js` 全部内容，然后：
+1. Workers & Pages → Create → Worker，起个名字（如 `outlook-mail-hub`）先部署占位代码，再点 **Edit code**，把文件内容全部粘贴覆盖后部署；
+2. Settings → Bindings：创建/绑定 D1 数据库，绑定名 **`DB`**；
+3. Settings → Variables and Secrets：添加密钥 **`ADMIN_PASSWORD`** 与 **`COOKIE_SECRET`**（长随机字符串），重新部署；
+4. Settings → Triggers：添加 Cron 触发器 **`0,30 * * * *`** 与 **`15 * * * *`**（token 轮换 / 邮件推送）。
 
-1. 绑定 D1 数据库，绑定名 **`DB`**；
-2. 设置密钥 **`ADMIN_PASSWORD`** 与 **`COOKIE_SECRET`**；
-3. 添加 Cron 触发器 **`0,30 * * * *`** 与 **`15 * * * *`**（token 轮换 / 邮件推送）。
-
-首次访问自动建表。想沿用 cf-outlook-email 的现有数据，直接绑定原来那个 D1 数据库即可，账号全部保留。
+首次访问自动建表。想沿用 cf-outlook-email 的现有数据，直接绑定原来那个 D1 数据库即可，账号全部保留。以后升级：下载新版 `outlook-mail-hub-worker.js` 粘贴覆盖即可（绑定/密钥/Cron 不受影响）。
 
 ### 3. Cloudflare Pages（上传 ZIP）
 
-```bash
-npm run build:pages-zip   # 生成 dist/outlook-mail-hub-pages.zip
-```
+从 [Releases](https://github.com/clouddrive-code/outlook-mail-hub/releases) 下载 `outlook-mail-hub-pages.zip`（或本地构建：`npm run build:pages-zip`）。然后：
 
-在 Pages 里选「直接上传」上传该 ZIP，然后在项目设置里绑定 D1（绑定名 **`DB`**）并设置 `ADMIN_PASSWORD` / `COOKIE_SECRET`。
+1. Workers & Pages → Create → Pages → **Upload assets**（直接上传），起项目名，上传 ZIP 并部署；
+2. 项目 Settings → Bindings：绑定 D1 数据库，绑定名 **`DB`**（没有的话先在 Storage & Databases → D1 里创建一个）；
+3. Settings → Variables and Secrets：设置 **`ADMIN_PASSWORD`** 与 **`COOKIE_SECRET`**，然后重新部署一次让绑定生效。
+
+首次访问自动建表。升级时把新版 ZIP 作为新部署上传即可。
 
 > ⚠️ **Pages 没有 Cron 定时任务**：自动刷新 token 与 Telegram 推送在 Pages 上**不会运行**，其余功能（账号、邮件、收码链接、多用户）都正常。需要自动轮换请用 Worker 部署。
 
