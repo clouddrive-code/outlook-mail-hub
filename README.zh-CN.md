@@ -177,9 +177,19 @@ npm run dev           # wrangler dev
 - SOL：`37zrfoYkB6RLjmKHdvgHhZmRQs62NCiTq6gnHdPhCGy6`
 - TRON：`TUgimJHWz7bpVF9J8wha7n6QtQD3TsioY1`
 
-## 致谢
+## 致谢与差异
 
-本项目参考了 [cf-outlook-email](https://github.com/clouddrive-code/cf-outlook-email)、[cf_outlook](https://github.com/clouddrive-code/cf_outlook) 与 [xiaozhi349/outlookEmail](https://github.com/xiaozhi349/outlookEmail)，感谢原作者们，以及 Cloudflare（Workers / Pages / D1）、Hono 与 Microsoft Graph。
+本项目是基于 [roseforyou/cf-outlook-email](https://github.com/roseforyou/cf-outlook-email)（GPL-3.0）的二次开发，该项目源自 [xiaozhi349/outlookEmail](https://github.com/xiaozhi349/outlookEmail)，并吸收了 cf_outlook 的部分思路。感谢原作者们，以及 Cloudflare、Hono 与 Microsoft Graph。遵循 GPL-3.0，本项目以相同协议开源并提供完整源代码。
+
+| 方面 | roseforyou/cf-outlook-email | Outlook Mail Hub |
+|---|---|---|
+| 界面 | 毛玻璃主题 | 黑白简约 + 三栏工作台 |
+| 用户 | 单管理员 | 多用户隔离 + 图形验证码 |
+| 取码 | 手动看邮件 | 验证码雷达（含分组码） |
+| 部署 | Wrangler + 手动迁移 | 单文件 Worker、Pages ZIP、一键部署、自动 Release |
+| 导入 | 基础批量导入 | 分批重试、更新已存在账号令牌 |
+| 安全 | 密码登录 | 登录限流、安全头、审计日志、健康检查 |
+| 批量 | 导入/导出/删除 | + 批量测试分类、分享收码链接 |
 
 ## 许可证
 

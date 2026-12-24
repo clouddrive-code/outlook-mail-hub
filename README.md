@@ -177,9 +177,19 @@ npm run dev           # wrangler dev
 - SOL: `37zrfoYkB6RLjmKHdvgHhZmRQs62NCiTq6gnHdPhCGy6`
 - TRON: `TUgimJHWz7bpVF9J8wha7n6QtQD3TsioY1`
 
-## References
+## Acknowledgements & Differences
 
-This project was developed with reference to [cf-outlook-email](https://github.com/clouddrive-code/cf-outlook-email), [cf_outlook](https://github.com/clouddrive-code/cf_outlook), and [xiaozhi349/outlookEmail](https://github.com/xiaozhi349/outlookEmail). Thanks to their authors, and to Cloudflare (Workers / Pages / D1), Hono, and Microsoft Graph.
+This project is a derivative work based on [roseforyou/cf-outlook-email](https://github.com/roseforyou/cf-outlook-email) (GPL-3.0), itself based on [xiaozhi349/outlookEmail](https://github.com/xiaozhi349/outlookEmail), with ideas also taken from cf_outlook. Thanks to the original authors, and to Cloudflare, Hono, and Microsoft Graph. In compliance with GPL-3.0, this project is open-sourced under the same license with full source.
+
+| Area | roseforyou/cf-outlook-email | Outlook Mail Hub |
+|---|---|---|
+| UI | Glassmorphism themes | Black-and-white minimal + three-column workbench |
+| Users | Single admin | Multi-user with owner scoping + captcha |
+| Code extraction | Manual reading | Verification-code radar incl. grouped codes |
+| Deployment | Wrangler + manual migrations | Single-file Worker, Pages ZIP, one-click, auto Release builds |
+| Import | Basic bulk import | Chunked retry, update-existing token refresh |
+| Security | Password login | Login rate-limit, security headers, audit log, health check |
+| Bulk ops | Import/export/delete | + Batch test with failure classification, share links |
 
 ## License
 
