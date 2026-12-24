@@ -6,98 +6,42 @@
   <title data-i18n="登录 - Outlook 邮件管理">登录 - Outlook 邮件管理</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2'><path d='M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z'/><polyline points='22,6 12,13 2,6'/></svg>">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    :root {
-      --bg: #06080f; --card-bg: rgba(14,18,32,0.78); --card-solid: #0e1220;
-      --border: rgba(255,255,255,0.08); --text: #e8ecf4; --text-muted: #7a84a0; --text-dim: #4e5672;
-      --input-bg: rgba(4,6,16,0.65); --primary:#111; --accent:#333;
-      --danger: #f43f5e; --danger-bg: rgba(244,63,94,0.10);
-      --glow: rgba(99,102,241,0.20);
-    }
-    [data-theme="light"] {
-      --bg: #f4f6fb; --card-bg: rgba(255,255,255,0.82); --card-solid: #fff;
-      --border: rgba(0,0,0,0.07); --text: #1a1d2e; --text-muted: #6b7394; --text-dim: #9ca3be;
-      --input-bg: rgba(255,255,255,0.9); --glow: rgba(99,102,241,0.12);
-      --danger-bg: rgba(225,29,72,0.07);
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      
-      color: var(--text);
-      min-height: 100vh;
-      display: flex; align-items: center; justify-content: center;
-      -webkit-font-smoothing: antialiased;
-      transition: background 0.35s, color 0.35s;
-    }
-    .login-card {
-      background: var(--card-bg);
-      
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 48px 44px;
-      width: 420px; max-width: 92%;
-      box-shadow: 0 12px 48px rgba(0,0,0,0.3);
-      position: relative;
-    }
-    .theme-btn-login {
-      position: absolute; top: 16px; right: 16px;
-      background: none; border: 1px solid var(--border); border-radius: 8px;
-      color: var(--text-muted); width: 36px; height: 36px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px; cursor: pointer; transition: all 0.2s;
-    }
-    .theme-btn-login:hover { border-color: var(--primary); color: var(--text); }
-    .lang-toggle-login {
-      position: absolute; top: 16px; right: 60px;
-      display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 36px;
-    }
-    .lang-toggle-login button {
-      background: none; border: none; color: var(--text-muted);
-      padding: 0 10px; font-size: 12px; cursor: pointer; transition: all 0.2s;
-    }
-    .lang-toggle-login button:hover { color: var(--text); }
-    .lang-toggle-login button.active { color: var(--text); background: rgba(99,102,241,0.18); }
-    .logo { text-align: center; margin-bottom: 36px; }
-    .logo-icon {
-      width: 56px; height: 56px;
-      background:#111;
-      border-radius: 16px;
-      display: inline-flex; align-items: center; justify-content: center;
-      margin-bottom: 16px;
-      box-shadow: 0 4px 24px var(--glow);
-    }
-    .logo-icon svg { width: 26px; height: 26px; color: #fff; }
-    .logo h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.3px; }
-    .logo p { font-size: 13.5px; color: var(--text-muted); margin-top: 6px; }
-    .form-group { margin-bottom: 24px; }
-    .form-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-weight: 520; }
-    .form-input {
-      width: 100%; padding: 12px 16px;
-      background: var(--input-bg); border: 1px solid var(--border);
-      border-radius: 10px; color: var(--text); font-size: 15px;
-      outline: none; transition: all 0.2s;
-    }
-    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
-    .form-input::placeholder { color: var(--text-dim); }
-    .login-btn {
-      width: 100%; padding: 13px;
-      background:var(--text);color:var(--bg);
-      color: #fff; border: none; border-radius: 10px;
-      font-size: 15px; font-weight: 500; cursor: pointer;
-      transition: all 0.2s;
-      box-shadow: 0 2px 16px var(--glow);
-    }
-    .login-btn:hover { box-shadow: 0 6px 28px var(--glow); transform: translateY(-1px); }
-    .login-btn:active { transform: translateY(0); }
-    .login-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-    .error-msg {
-      background: var(--danger-bg); color: var(--danger);
-      padding: 11px 16px; border-radius: 10px; font-size: 13.5px;
-      margin-bottom: 20px; display: none;
-      border: 1px solid rgba(244,63,94,0.12);
-    }
-    .error-msg.show { display: block; }
+    * { margin:0; padding:0; box-sizing:border-box; border-radius:0 !important; }
+    :root { --bg:#0a0a0a; --card:#111; --border:#333; --text:#f5f5f5; --muted:#a3a3a3; --dim:#737373;
+      --input:#0a0a0a; --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace; color-scheme:dark; }
+    [data-theme="light"] { --bg:#f4f4f2; --card:#fff; --border:#d8d8d4; --text:#111; --muted:#5c5c5c; --dim:#8a8a8a; --input:#fff; color-scheme:light; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+      background:var(--bg); color:var(--text); min-height:100vh;
+      display:flex; align-items:center; justify-content:center; padding:20px;
+      background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+      background-size:48px 48px; background-position:center; }
+    .login-card { background:var(--card); border:2px solid var(--text); border-left:14px solid var(--text);
+      padding:40px 40px 34px; width:440px; max-width:100%; position:relative;
+      box-shadow:12px 12px 0 rgba(0,0,0,.28); }
+    .theme-btn-login { position:absolute; top:14px; right:14px; background:none; border:1px solid var(--border);
+      color:var(--muted); width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer; }
+    .theme-btn-login:hover { background:var(--text); color:var(--bg); }
+    .lang-toggle-login { position:absolute; top:14px; right:54px; display:flex; border:1px solid var(--border); height:32px; }
+    .lang-toggle-login button { background:none; border:none; color:var(--muted); padding:0 10px; font-size:11px; font-family:var(--mono); font-weight:700; cursor:pointer; }
+    .lang-toggle-login button.active { background:var(--text); color:var(--bg); }
+    .logo { text-align:left; margin-bottom:30px; }
+    .logo-icon { width:44px; height:44px; background:var(--text); color:var(--bg);
+      display:inline-flex; align-items:center; justify-content:center; margin-bottom:16px; }
+    .logo-icon svg { width:22px; height:22px; }
+    .logo h1 { font-family:var(--mono); font-size:19px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+    .logo p { font-size:12.5px; color:var(--muted); margin-top:7px; }
+    .form-group { margin-bottom:18px; }
+    .form-label { display:block; font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+    .form-input { width:100%; height:42px; padding:0 12px; background:var(--input); border:1px solid var(--border);
+      color:var(--text); font-size:14px; outline:none; }
+    .form-input:focus { border-color:var(--text); box-shadow:4px 4px 0 var(--border); }
+    .form-input::placeholder { color:var(--dim); }
+    .login-btn { width:100%; height:44px; background:var(--text); color:var(--bg); border:1px solid var(--text);
+      font-family:var(--mono); font-size:13px; font-weight:700; letter-spacing:.3em; cursor:pointer; }
+    .login-btn:hover { background:var(--card); color:var(--text); }
+    .login-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .error-msg { border:2px dashed var(--text); color:var(--text); padding:10px 14px; font-size:13px; margin-bottom:18px; display:none; }
+    .error-msg.show { display:block; }
   </style>
   <script>
     // Apply theme before render to prevent flash

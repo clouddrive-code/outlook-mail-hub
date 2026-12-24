@@ -5,46 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>邮件工作台 · Outlook Mail Hub</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  :root{--bg:#fbfbfb;--panel:#fff;--border:#e5e5e5;--text:#111;--muted:#666;--dim:#999;--hover:#f5f5f5;--active:#111}
-  @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--panel:#111;--border:#262626;--text:#f5f5f5;--muted:#a3a3a3;--dim:#737373;--hover:#1a1a1a;--active:#f5f5f5}}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
-  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--panel)}
-  header h1{font-size:16px;font-weight:650;letter-spacing:-.02em}
+  *{margin:0;padding:0;box-sizing:border-box;border-radius:0 !important}
+  :root{--bg:#f4f4f2;--panel:#fff;--border:#d8d8d4;--strong:#111;--text:#111;--muted:#5c5c5c;--dim:#8a8a8a;--hover:#f0f0ee;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace}
+  @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--panel:#111;--border:#2e2e2e;--strong:#f5f5f5;--text:#f5f5f5;--muted:#a3a3a3;--dim:#737373;--hover:#1c1c1c}}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;font-size:13px}
+  header{display:flex;align-items:center;gap:16px;height:48px;padding:0 16px;background:#111;color:#fff;border-bottom:2px solid #111}
+  header h1{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+  header h1::before{content:"▦ ";letter-spacing:0}
   header .spacer{flex:1}
-  header a{color:var(--muted);font-size:13px;text-decoration:none}
-  header a:hover{color:var(--text)}
-  .radar{display:none;align-items:center;gap:10px;padding:8px 20px;border-bottom:1px solid var(--border);background:var(--panel);font-size:13px;overflow-x:auto;white-space:nowrap}
+  header a{color:#a3a3a3;font-size:12.5px;text-decoration:none;border:1px solid #444;padding:5px 12px}
+  header a:hover{background:#fff;color:#000}
+  .radar{display:none;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--text);color:var(--bg);font-size:13px;overflow-x:auto;white-space:nowrap}
   .radar.show{display:flex}
-  .radar .label{color:var(--muted);font-size:12px;letter-spacing:.08em}
-  .code-chip{border:1px solid var(--text);border-radius:999px;padding:2px 12px;font-family:ui-monospace,monospace;font-weight:700;cursor:pointer;background:transparent;color:var(--text)}
-  .code-chip:hover{background:var(--text);color:var(--bg)}
-  main{flex:1;display:grid;grid-template-columns:280px 380px 1fr;min-height:0}
+  .radar .label{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+  .code-chip{border:1px solid var(--bg);padding:2px 12px;font-family:var(--mono);font-weight:700;cursor:pointer;background:transparent;color:var(--bg)}
+  .code-chip:hover{background:var(--bg);color:var(--text)}
+  main{flex:1;display:grid;grid-template-columns:264px 372px 1fr;min-height:0}
   .col{border-right:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;min-height:0}
   .col:last-child{border-right:none}
-  .col-head{padding:14px 16px;border-bottom:1px solid var(--border)}
-  .col-head h2{font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
-  input[type=search]{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;outline:none}
-  input[type=search]:focus{border-color:var(--text)}
+  .col-head{padding:12px 14px;border-bottom:2px solid var(--strong)}
+  .col-head h2{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  input[type=search]{width:100%;height:32px;padding:0 10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px;outline:none;font-family:var(--mono)}
+  input[type=search]:focus{border-color:var(--strong)}
   .list{flex:1;overflow-y:auto}
-  .item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+  .item{padding:9px 14px;border-bottom:1px solid var(--border);border-left:3px solid transparent;cursor:pointer}
   .item:hover{background:var(--hover)}
-  .item.selected{background:var(--hover);box-shadow:inset 3px 0 0 var(--text)}
-  .item .t{font-size:13.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .item .s{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .item .meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-top:5px}
-  .badge{font-size:11px;border:1px solid var(--border);border-radius:999px;padding:0 8px;color:var(--muted)}
-  .badge.err{border-color:var(--text);color:var(--text)}
-  .folders{display:flex;gap:6px}
-  .folders button{flex:1;padding:6px 0;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);font-size:12.5px;cursor:pointer}
-  .folders button.on{background:var(--active);color:var(--bg);border-color:var(--active)}
-  .mail-code{display:inline-block;margin-top:6px;font-family:ui-monospace,monospace;font-weight:700;font-size:13px;border:1px solid var(--text);border-radius:6px;padding:1px 8px;cursor:pointer}
-  .empty{padding:40px 20px;text-align:center;color:var(--dim);font-size:13px}
-  .reader-head{padding:20px 24px;border-bottom:1px solid var(--border)}
-  .reader-head h2{font-size:19px;font-weight:650;letter-spacing:-.02em;line-height:1.35}
-  .reader-head .from{color:var(--muted);font-size:13px;margin-top:8px}
-  .reader-body{flex:1;overflow:auto;padding:20px 24px;font-size:14px;line-height:1.7}
-  .reader-body iframe{width:100%;height:100%;border:none;background:#fff}
+  .item.selected{background:var(--text);color:var(--bg);border-left-color:var(--text)}
+  .item.selected .s,.item.selected .meta{color:var(--bg);opacity:.75}
+  .item.selected .badge{border-color:var(--bg);color:var(--bg)}
+  .item .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .s{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:4px;font-family:var(--mono)}
+  .badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.05em;border:1px solid var(--strong);padding:0 6px;color:var(--text)}
+  .badge.err{background:var(--text);color:var(--bg)}
+  .folders{display:flex;border:1px solid var(--strong)}
+  .folders button{flex:1;height:30px;border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
+  .folders button+button{border-left:1px solid var(--border)}
+  .folders button.on{background:var(--text);color:var(--bg)}
+  .mail-code{display:inline-block;margin-top:6px;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.1em;border:1px solid var(--strong);padding:1px 9px;cursor:pointer;background:var(--panel);color:var(--text)}
+  .mail-code:hover{background:var(--text);color:var(--bg)}
+  .empty{padding:40px 20px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:11.5px;letter-spacing:.06em}
+  .reader-head{padding:18px 22px;border-bottom:2px solid var(--strong)}
+  .reader-head h2{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35}
+  .reader-head .from{color:var(--muted);font-size:11.5px;font-family:var(--mono);margin-top:8px}
+  .reader-body{flex:1;overflow:auto;padding:20px 22px;font-size:13.5px;line-height:1.7}
+  .reader-body iframe{width:100%;height:100%;border:1px solid var(--border);background:#fff}
+  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--border);border:2px solid var(--panel)}
   @media (max-width:900px){main{grid-template-columns:1fr}.col{display:none}.col.mobile-show{display:flex}}
 </style>
 </head>

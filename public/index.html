@@ -24,8 +24,7 @@
     </div>
   </div>
   <div class="app" style="display:none" id="mainApp">
-    <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
+    <header class="topbar">
       <div class="sidebar-header">
         <div class="sidebar-logo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -33,11 +32,27 @@
             <polyline points="22,6 12,13 2,6"/>
           </svg>
         </div>
-        <h1 class="sidebar-title" data-i18n="邮件管理">邮件管理</h1>
+        <h1 class="sidebar-title">MAIL&nbsp;HUB</h1>
         <button class="sidebar-toggle" onclick="toggleSidebar()" title="收起/展开菜单" data-i18n-title="收起/展开菜单">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
       </div>
+      <div class="topbar-title" id="topbarTitle" data-i18n="仪表盘">仪表盘</div>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-tools">
+          <div class="theme-toggle" id="langToggle" title="切换语言" data-i18n-title="切换语言">
+            <button class="theme-btn lang-btn" data-lang="zh" onclick="setLang('zh')">中</button>
+            <button class="theme-btn lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+          </div>
+          <div class="theme-toggle" id="themeToggle">
+            <button class="theme-btn" data-theme="light" onclick="setTheme('light', event)" title="浅色" data-i18n-title="浅色">☀️</button>
+            <button class="theme-btn" data-theme="dark" onclick="setTheme('dark', event)" title="深色" data-i18n-title="深色">🌙</button>
+            <button class="theme-btn" data-theme="auto" onclick="setTheme('auto', event)" title="跟随系统" data-i18n-title="跟随系统">💻</button>
+          </div>
+              </div>
+    </header>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
       <nav class="nav">
         <button class="nav-item" data-page="dashboard" onclick="navigate('dashboard')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -86,20 +101,6 @@
 
     <!-- Main content -->
     <main class="main">
-      <header class="topbar">
-        <div class="topbar-title" id="topbarTitle" data-i18n="仪表盘">仪表盘</div>
-        <div style="display:flex;align-items:center;gap:12px">
-          <div class="theme-toggle" id="langToggle" title="切换语言" data-i18n-title="切换语言">
-            <button class="theme-btn lang-btn" data-lang="zh" onclick="setLang('zh')">中</button>
-            <button class="theme-btn lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
-          </div>
-          <div class="theme-toggle" id="themeToggle">
-            <button class="theme-btn" data-theme="light" onclick="setTheme('light', event)" title="浅色" data-i18n-title="浅色">☀️</button>
-            <button class="theme-btn" data-theme="dark" onclick="setTheme('dark', event)" title="深色" data-i18n-title="深色">🌙</button>
-            <button class="theme-btn" data-theme="auto" onclick="setTheme('auto', event)" title="跟随系统" data-i18n-title="跟随系统">💻</button>
-          </div>
-        </div>
-      </header>
       <div class="content" id="pageContent">
         <div class="loading"><div class="spinner"></div><span data-i18n="加载中...">加载中...</span></div>
       </div>
