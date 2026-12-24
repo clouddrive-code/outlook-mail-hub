@@ -118,7 +118,7 @@ async function checkAuth() {
     const gate = document.getElementById('authGate');
     const app = document.getElementById('mainApp');
     if (gate) gate.style.display = 'none';
-    if (app) app.style.display = 'flex';
+    if (app) app.style.display = 'grid';
     return true;
   } catch {
     window.location.href = '/login.html';
