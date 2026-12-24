@@ -19,6 +19,12 @@
 
 Outlook Mail Hub is a self-hosted console for managing many Outlook / Microsoft mailboxes from a single Cloudflare deployment. Import accounts in bulk, read mail through Microsoft Graph, hand out login-free code-receiving links, keep refresh tokens rotating automatically, and optionally split mailboxes across multiple users — all behind a black & white minimal interface that stays fast on the Cloudflare free tier.
 
+## Screenshots
+
+| Dashboard | Workbench & Code Radar |
+|---|---|
+| ![Dashboard](docs/dashboard.webp) | ![Workbench](docs/workbench.webp) |
+
 ## Highlights
 
 | Area | What you get |

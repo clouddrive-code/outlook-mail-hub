@@ -19,6 +19,12 @@
 
 Outlook Mail Hub 是一个自托管的 Outlook / 微软邮箱批量管理控制台，运行在 Cloudflare 上：批量导入账号、通过 Microsoft Graph 读取邮件、发放免登录收码链接、自动轮换刷新 refresh_token，还可以按多用户隔离邮箱。界面为黑白简约风格，在 Cloudflare 免费层额度内即可流畅运行。
 
+## 效果截图
+
+| 仪表盘 | 三栏工作台与验证码雷达 |
+|---|---|
+| ![仪表盘](docs/dashboard.webp) | ![工作台](docs/workbench.webp) |
+
 ## 功能一览
 
 | 模块 | 说明 |
