@@ -28,6 +28,9 @@ Outlook Mail Hub is a self-hosted console for managing many Outlook / Microsoft 
 
 ## Highlights
 
+> Latest release: **v1.2.0** — professional minimal UI with status colors, merged mail workbench, performance optimized (-25% bundle), real screenshots.
+
+
 | Area | What you get |
 |---|---|
 | **Accounts** | Bulk import (`email----password----client_id----refresh_token`), export, groups, tags, batch enable / disable / move / delete, delete-all-abnormal, per-account health with failure reason and last-sync time |
