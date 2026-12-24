@@ -1188,23 +1188,32 @@ function showImportModal() {
     updateProgress();
 
     while (importState.processed < importState.lines.length) {
-      const end = Math.min(importState.processed + 50, importState.lines.length);
-      try {
-        const res = await api('/accounts', { method: 'POST', body: JSON.stringify({
-          account_string: importState.lines.slice(importState.processed, end).join('\n'),
-          group_id: parseInt(groupInput.value),
-        })});
-        if (!res?.success) throw new Error(res?.error?.message || t('导入失败'));
-        importState.added += res.data?.added || 0;
-        importState.duplicates += res.data?.duplicates || 0;
-        importState.invalid += res.data?.invalid || 0;
-        importState.processed = end;
-        updateProgress();
-      } catch (error) {
+      const end = Math.min(importState.processed + 20, importState.lines.length);
+      let lastError = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const res = await api('/accounts', { method: 'POST', body: JSON.stringify({
+            account_string: importState.lines.slice(importState.processed, end).join('\n'),
+            group_id: parseInt(groupInput.value),
+          })});
+          if (!res?.success) throw new Error(res?.error?.message || t('导入失败'));
+          importState.added += res.data?.added || 0;
+          importState.duplicates += res.data?.duplicates || 0;
+          importState.invalid += res.data?.invalid || 0;
+          importState.processed = end;
+          lastError = null;
+          updateProgress();
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt < 3) await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+        }
+      }
+      if (lastError) {
         updateProgress(t('导入暂停：已处理 {processed}/{total}。点击继续可从断点重试。', {
           processed: importState.processed, total: importState.lines.length,
         }));
-        toast(error.message || t('导入失败'), 'error');
+        toast(lastError.message || t('导入失败'), 'error');
         return false;
       }
     }
