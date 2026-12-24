@@ -1156,6 +1156,7 @@ function showImportModal() {
   showModal(t('批量导入'), `
     <div class="form-group"><label class="form-label">${t('分组')}</label><select class="form-select" id="mImpGroup">${state.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></div>
     <div class="form-group"><label class="form-label">${t('账号数据 (每行一个: 邮箱----密码----client_id----refresh_token)')}</label><textarea class="form-textarea" id="mImpData" rows="8" placeholder="email----password----client_id----refresh_token"></textarea></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px"><input type="checkbox" id="mImpUpdate"> ${t('已存在账号更新令牌（重新导入刷新）')}</label>
     <div id="mImpProgressWrap" style="display:none;margin-top:12px">
       <progress id="mImpProgress" value="0" max="1" style="width:100%;height:10px"></progress>
       <div id="mImpProgressText" aria-live="polite" style="font-size:12px;color:var(--text-dim);margin-top:6px"></div>
@@ -1194,7 +1195,7 @@ function showImportModal() {
         try {
           const res = await api('/accounts', { method: 'POST', body: JSON.stringify({
             account_string: importState.lines.slice(importState.processed, end).join('\n'),
-            group_id: parseInt(groupInput.value),
+            group_id: parseInt(groupInput.value), update_existing: document.getElementById('mImpUpdate')?.checked || false,
           })});
           if (!res?.success) throw new Error(res?.error?.message || t('导入失败'));
           importState.added += res.data?.added || 0;
