@@ -5,6 +5,7 @@ import { ok, badRequest, notFound } from '../response';
 import { maskToken, isValidEmail } from '../utils/validation';
 import { getTokenAndRefresh } from '../accountToken';
 import { canAccessAccount, ownerCondition } from '../auth';
+import { audit } from '../security';
 
 const accounts = new Hono<AppEnv>();
 
@@ -32,6 +33,9 @@ accounts.get('/', async (c) => {
   const groupId = c.req.query('group_id');
   const keyword = c.req.query('keyword');
   const tagId = c.req.query('tag_id');
+  const status = c.req.query('status');
+  const limitRaw = parseInt(c.req.query('limit') || '', 10);
+  const offsetRaw = parseInt(c.req.query('offset') || '', 10);
 
   let sql = `SELECT a.*, g.name AS group_name, g.color AS group_color,
                     EXISTS(SELECT 1 FROM account_share_links sl WHERE sl.account_id = a.id) AS share_link_active
@@ -48,9 +52,13 @@ accounts.get('/', async (c) => {
     conditions.push('a.group_id = ?');
     params.push(parseInt(groupId, 10));
   }
+  if (status && ['active','error','disabled'].includes(status)) {
+    conditions.push('a.status = ?'); params.push(status);
+  }
   if (keyword) {
-    conditions.push('(a.email LIKE ? OR a.remark LIKE ?)');
-    params.push(`%${keyword}%`, `%${keyword}%`);
+    const esc = keyword.replace(/[\\%_]/g, (m) => '\\' + m);
+    conditions.push("(a.email LIKE ? ESCAPE '\\' OR a.remark LIKE ? ESCAPE '\\')");
+    params.push(`%${esc}%`, `%${esc}%`);
   }
   const owner = ownerCondition(c.get('user'));
   if (owner.sql) { conditions.push(owner.sql); params.push(...owner.params); }
@@ -59,6 +67,10 @@ accounts.get('/', async (c) => {
     sql += ' WHERE ' + conditions.join(' AND ');
   }
   sql += ' ORDER BY a.created_at DESC';
+  if (Number.isInteger(limitRaw) && limitRaw > 0) {
+    sql += ' LIMIT ? OFFSET ?';
+    params.push(Math.min(limitRaw, 500), Number.isInteger(offsetRaw) && offsetRaw > 0 ? offsetRaw : 0);
+  }
 
   const rows = await query<AccountRow & { group_name: string; group_color: string; share_link_active: number }>(
     c.env.DB, sql, params
@@ -107,6 +119,7 @@ accounts.post('/', async (c) => {
     password?: string;
     group_id?: number;
     remark?: string;
+    update_existing?: boolean;
   };
 
   const groupId = body.group_id ?? 1;
@@ -117,6 +130,8 @@ accounts.post('/', async (c) => {
     let added = 0;
     let duplicates = 0;
     let invalid = 0;
+    let updated = 0;
+    const seen = new Set<string>();
     const statements: { sql: string; params: unknown[] }[] = [];
 
     for (const line of lines) {
@@ -127,10 +142,26 @@ accounts.post('/', async (c) => {
         continue;
       }
 
-      statements.push({
-        sql: 'INSERT OR IGNORE INTO accounts (email, password, client_id, refresh_token, group_id, owner_id) VALUES (?, ?, ?, ?, ?, ?)',
-        params: [email, password, clientId, refreshToken, groupId, c.get('user')?.id || null],
-      });
+      const key = email.toLowerCase();
+      if (seen.has(key)) { duplicates++; continue; }
+      seen.add(key);
+      if (body.update_existing) {
+        // Refresh credentials for known mailboxes (re-import after re-auth);
+        // a fresh token clears a stale error verdict, disabled stays disabled.
+        statements.push({
+          sql: `INSERT INTO accounts (email, password, client_id, refresh_token, group_id, owner_id) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(email) DO UPDATE SET password=excluded.password, client_id=excluded.client_id,
+                refresh_token=excluded.refresh_token,
+                status=CASE WHEN accounts.status='error' THEN 'active' ELSE accounts.status END,
+                updated_at=CURRENT_TIMESTAMP`,
+          params: [email, password, clientId, refreshToken, groupId, c.get('user')?.id || null],
+        });
+      } else {
+        statements.push({
+          sql: 'INSERT OR IGNORE INTO accounts (email, password, client_id, refresh_token, group_id, owner_id) VALUES (?, ?, ?, ?, ?, ?)',
+          params: [email, password, clientId, refreshToken, groupId, c.get('user')?.id || null],
+        });
+      }
     }
 
     // Keep each D1 transaction small while reducing one network round trip per row.
@@ -138,14 +169,16 @@ accounts.post('/', async (c) => {
       const results = await batchRun(c.env.DB, part);
       for (const result of results) {
         const changes = result.meta.changes ?? 0;
-        added += changes;
-        duplicates += changes === 0 ? 1 : 0;
+        if (body.update_existing) { if (changes) updated++; }
+        else { added += changes; duplicates += changes === 0 ? 1 : 0; }
       }
     }
 
+    await audit(c.env.DB, c.get('user')?.username || 'admin', 'import',
+      `added=${added} updated=${updated} duplicates=${duplicates} invalid=${invalid}`);
     return ok(
-      { added, duplicates, invalid, processed: lines.length },
-      `成功添加 ${added} 个账号，重复 ${duplicates} 个，格式错误 ${invalid} 个`
+      { added, updated, duplicates, invalid, processed: lines.length },
+      `成功添加 ${added} 个账号，更新 ${updated} 个，重复 ${duplicates} 个，格式错误 ${invalid} 个`
     );
   }
 
@@ -213,6 +246,7 @@ accounts.get('/export', async (c) => {
     rows = await query<ExportRow>(c.env.DB, sql, params);
   }
 
+  await audit(c.env.DB, c.get('user')?.username || 'admin', 'export', `count=${rows.length}`);
   const lines = rows.map(r => `${r.email}----${r.password || ''}----${r.client_id}----${r.refresh_token}`);
   return ok({ content: lines.join('\n'), count: rows.length });
 });
@@ -296,6 +330,7 @@ accounts.post('/delete-abnormal', async (c) => {
     { sql: `DELETE FROM accounts WHERE status = 'error'${guard}`, params: owner.params },
   ]);
   const deleted = results[1]?.meta.changes ?? 0;
+  await audit(c.env.DB, c.get('user')?.username || 'admin', 'delete-abnormal', `deleted=${deleted}`);
   return ok({ deleted }, `已删除 ${deleted} 个异常账号`);
 });
 
@@ -502,5 +537,27 @@ accounts.post('/:id/test', async (c) => {
   );
 });
 
+
+// POST /api/accounts/batch-test {ids<=20} - server-side health check with
+// failure classification (account-side vs transient/project-side).
+accounts.post('/batch-test', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { ids?: number[] };
+  const ids = (body.ids ?? []).filter((n) => Number.isInteger(n)).slice(0, 20);
+  if (!ids.length) return badRequest('请选择账号（最多 20 个）');
+  const results: { id: number; email?: string; connected: boolean; kind?: string; error?: string }[] = [];
+  for (const id of ids) {
+    const acc = await first<AccountRow>(c.env.DB, 'SELECT * FROM accounts WHERE id = ?', [id]);
+    if (!acc || !canAccessAccount(c.get('user'), acc)) { results.push({ id, connected: false, kind: 'not_found' }); continue; }
+    const r = await getTokenAndRefresh(c.env.DB, acc);
+    if (r.token) results.push({ id, email: acc.email, connected: true });
+    else {
+      const code = String(r.errorCode || '');
+      const accountSide = /invalid_grant|invalid_client|unauthorized|interaction_required|consent/i.test(code + ' ' + (r.error || ''));
+      results.push({ id, email: acc.email, connected: false, kind: accountSide ? 'account' : 'transient', error: r.error });
+    }
+  }
+  const okCount = results.filter((r) => r.connected).length;
+  return ok({ results, ok: okCount, failed: results.length - okCount });
+});
 
 export default accounts;

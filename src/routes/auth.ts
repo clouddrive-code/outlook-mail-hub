@@ -8,6 +8,7 @@ import {
 import { generateRandomCode, createCaptchaToken, verifyCaptcha, renderCaptchaSvg } from '../captcha';
 import { hashUserPassword, verifyUserPassword, isValidUsername, roleForNewUser, type UserRow } from '../users';
 import { first, run } from '../db';
+import { clientIp, loginLocked, recordLogin, audit } from '../security';
 
 const auth = new Hono<AppEnv>();
 
@@ -70,20 +71,30 @@ auth.post('/login', async (c) => {
   const password = body.password?.trim();
   if (!password) return badRequest('请输入密码');
   const username = body.username?.trim();
+  const ip = clientIp(c.req.raw);
+  const identity = username || 'admin';
+  if (await loginLocked(c.env.DB, ip, identity)) {
+    return fail('RATE_LIMITED', '登录失败次数过多，请 15 分钟后再试', 429);
+  }
 
   if (username) {
     const cap = await verifyCaptcha(body.captchaId ?? '', body.captcha ?? '', c.env.COOKIE_SECRET);
     if (!cap.valid) return badRequest(cap.reason ?? '验证码错误');
     const row = await first<UserRow>(c.env.DB, 'SELECT * FROM users WHERE username = ?', [username]);
     if (!row || row.disabled || !(await verifyUserPassword(password, row.password_hash))) {
+      await recordLogin(c.env.DB, ip, identity, false);
       return badRequest('用户名或密码错误');
     }
+    await recordLogin(c.env.DB, ip, identity, true);
+    await audit(c.env.DB, username, 'login', ip);
     const user = { id: row.id, username: row.username, role: row.role };
     return sessionResponse(c, await issueUserSessionCookie(c.env.COOKIE_SECRET, user), { user });
   }
 
   const valid = await verifyPassword(c.env.DB, password, c.env.ADMIN_PASSWORD ?? '');
-  if (!valid) return badRequest('密码错误');
+  if (!valid) { await recordLogin(c.env.DB, ip, identity, false); return badRequest('密码错误'); }
+  await recordLogin(c.env.DB, ip, identity, true);
+  await audit(c.env.DB, 'admin', 'login', ip);
   return sessionResponse(c, await issueSessionCookie(c.env.COOKIE_SECRET), {
     user: { id: 0, username: 'admin', role: 'admin', legacy: true },
   });
