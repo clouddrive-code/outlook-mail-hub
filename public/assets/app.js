@@ -222,8 +222,7 @@ document.addEventListener('scroll', closeMenus, true);
 // ========== Dashboard ==========
 async function renderDashboard(el) {
   el.innerHTML = '<div class="loading"><div class="spinner"></div>' + t('加载中...') + '</div>';
-  await loadGroups();
-  await loadAccounts();
+  await Promise.all([loadGroups(), loadAccounts()]);
   const activeCount = state.accounts.filter(a => a.status === 'active').length;
   const errorCount = state.accounts.filter(a => a.status === 'error').length;
   const disabledCount = state.accounts.filter(a => a.status === 'disabled').length;
@@ -455,9 +454,7 @@ async function loadAccounts(groupId) {
 
 async function renderAccounts(el) {
   el.innerHTML = '<div class="loading"><div class="spinner"></div>' + t('加载中...') + '</div>';
-  await loadGroups();
-  await loadTags();
-  await loadAccounts();
+  await Promise.all([loadGroups(), loadTags(), loadAccounts()]);
   state.accounts.forEach(a => {
     const savedLink = sessionStorage.getItem(`share-link-${a.id}`);
     if (a.share_link_active && savedLink) shareLinkUrls.set(a.id, savedLink);
