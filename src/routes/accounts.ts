@@ -15,7 +15,6 @@ function safeAccount(acc: AccountRow) {
     id: acc.id,
     email: acc.email,
     client_id: maskToken(acc.client_id),
-    refresh_token: maskToken(acc.refresh_token),
     group_id: acc.group_id,
     remark: acc.remark,
     status: acc.status,
@@ -37,7 +36,7 @@ accounts.get('/', async (c) => {
   const limitRaw = parseInt(c.req.query('limit') || '', 10);
   const offsetRaw = parseInt(c.req.query('offset') || '', 10);
 
-  let sql = `SELECT a.*, g.name AS group_name, g.color AS group_color,
+  let sql = `SELECT a.id,a.email,a.client_id,a.group_id,a.remark,a.status,a.owner_id,a.last_error,a.last_error_at,a.last_sync_at,a.created_at,a.updated_at, g.name AS group_name, g.color AS group_color,
                     EXISTS(SELECT 1 FROM account_share_links sl WHERE sl.account_id = a.id) AS share_link_active
              FROM accounts a LEFT JOIN groups g ON a.group_id = g.id`;
   const params: unknown[] = [];
@@ -424,7 +423,6 @@ accounts.get('/:id', async (c) => {
   // For detail view, show full client_id but still mask refresh_token
   return ok({
     ...acc,
-    refresh_token: maskToken(acc.refresh_token),
     group_name: acc.group_name ?? '默认分组',
     group_color: acc.group_color ?? '#2563eb',
     tags: tagRows,
