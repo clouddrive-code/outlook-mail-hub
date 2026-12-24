@@ -397,6 +397,6 @@ describe('accounts route: bulk import', () => {
     expect(res.status).toBe(200);
     expect(mockDB.batch).toHaveBeenCalledTimes(3);
     expect(mockDB.batch.mock.calls.map(([statements]) => statements.length)).toEqual([50, 50, 21]);
-    expect(body.data).toEqual({ added: 120, duplicates: 1, invalid: 1, processed: 122 });
+    expect(body.data).toEqual({ added: 120, updated: 0, duplicates: 1, invalid: 1, processed: 122 });
   });
 });
