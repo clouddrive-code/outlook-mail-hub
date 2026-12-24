@@ -158,7 +158,7 @@ function renderPage() {
       renderTags(content);
       break;
     case 'emails':
-      title.textContent = t('邮件查看');
+      title.textContent = t('邮件工作台');
       renderEmails(content);
       break;
     case 'temp-emails':
@@ -234,7 +234,7 @@ async function renderDashboard(el) {
     { label: t('异常'), value: errorCount, color: 'var(--danger)', bg: 'var(--danger-bg)', go: "goToAccounts('error')", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
   ];
   el.innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px;">
+    <div class="stat-grid">
       ${stats.map(s => `<div class="card" style="display:flex;align-items:center;gap:16px;padding:20px 22px;cursor:pointer" onclick="${s.go}" title="${t('点击进入')}">
         <div style="width:44px;height:44px;border-radius:12px;background:${s.bg};display:flex;align-items:center;justify-content:center;color:${s.color};flex-shrink:0">${s.icon}</div>
         <div><div style="font-size:28px;font-weight:700;color:${s.color};line-height:1.1">${s.value}</div><div style="color:var(--text-dim);font-size:12.5px;margin-top:2px">${s.label}</div></div>
@@ -303,7 +303,7 @@ function dashboardDetailCardsHtml(activeCount, errorCount, disabledCount) {
   }).join('');
 
   return `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+    <div class="dash-grid">
       <div class="card">
         <h3 style="font-size:14px;margin-bottom:14px">${t('账号健康度')}</h3>
         <div style="display:flex;gap:2px;height:10px;margin-bottom:10px">${segments}</div>
@@ -1380,63 +1380,67 @@ async function deleteAccount(id) {
 async function renderEmails(el) {
   el.innerHTML = '<div class="loading"><div class="spinner"></div>' + t('加载中...') + '</div>';
   await loadAccounts();
-
   if (state.accounts.length === 0) {
     el.innerHTML = `<div class="empty-state">${t('暂无邮箱账号，请先添加账号')}</div>`;
     return;
   }
-
   const activeAccounts = state.accounts.filter(a => a.status !== 'disabled');
-  // Toolbar groups follow scan order: left = pick the mailbox (select + copy its
-  // address), divider, right = act within it (folder, search, refresh).
   const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>';
   const refreshIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>';
   el.innerHTML = `
     <div class="email-layout">
       <div class="email-toolbar">
-        <div class="combo" id="emailAccountCombo" style="min-width:280px">
-          <input class="search-input" id="emailAccountInput" style="width:100%;padding-right:32px" placeholder="${t('点击选择 / 输入关键字筛选账号')}" autocomplete="off"
-            onfocus="openAccountCombo(this)" onclick="clickAccountCombo(this)" oninput="filterAccountCombo(this.value)" onkeydown="accountComboKeydown(event)">
-          <button class="combo-arrow" type="button" title="${t('展开账号列表')}" onclick="toggleAccountCombo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="combo-list" id="accountComboList" style="display:none">
-            ${activeAccounts.map(a => `<div class="combo-item" data-id="${a.id}" data-email="${esc(a.email.toLowerCase())}" onclick="pickAccountComboEl(this)">${esc(a.email)}</div>`).join('')}
-            <div class="combo-empty" style="display:none">${t('无匹配账号')}</div>
-          </div>
-        </div>
-        <button class="btn" onclick="copySelectedEmail(this)" title="${t('复制当前邮箱地址')}" style="display:inline-flex;align-items:center;gap:6px">${copyIcon}<span class="btn-label">${t('复制')}</span></button>
-        <span class="vr"></span>
-        <select class="form-select" style="width:auto;min-width:100px" id="emailFolder" onchange="onFolderChange()">
+        <select class="form-select email-folder" id="emailFolder" onchange="onFolderChange()">
           <option value="inbox">${t('收件箱')}</option>
           <option value="junkemail">${t('垃圾箱')}</option>
           <option value="deleteditems">${t('已删除')}</option>
           <option value="all">${t('全部（收件箱+垃圾箱）')}</option>
         </select>
-        <input class="search-input" id="emailSearch" placeholder="${t('搜索邮件...')}" onkeydown="if(event.key==='Enter')searchEmails()">
-        <button class="btn" onclick="refreshEmails()" title="${t('重新拉取当前文件夹')}" style="display:inline-flex;align-items:center;gap:6px">${refreshIcon}<span class="btn-label">${t('刷新')}</span></button>
-        <span style="flex:1"></span>
-        <span id="emailBatchActions" style="display:flex;align-items:center;gap:6px"></span>
-        <span style="font-size:12px;color:var(--text-dim)" id="emailCount"></span>
+        <input class="search-input email-search" id="emailSearch" placeholder="${t('搜索邮件...')}" onkeydown="if(event.key==='Enter')searchEmails()">
+        <button class="btn" onclick="refreshEmails()" title="${t('重新拉取当前文件夹')}">${refreshIcon}<span class="btn-label">${t('刷新')}</span></button>
+        <button class="btn" onclick="copySelectedEmail(this)" title="${t('复制当前邮箱地址')}">${copyIcon}<span class="btn-label">${t('复制')}</span></button>
+        <span class="toolbar-spacer"></span>
+        <span id="emailBatchActions" class="email-batch-actions"></span>
+        <span class="email-count" id="emailCount"></span>
       </div>
-      <div id="emailAccountTags" style="padding:0 2px 8px"></div>
+      <div class="code-radar" id="codeRadar" hidden><span class="code-radar-label">${t('验证码雷达')}</span><span id="codeRadarCodes"></span></div>
       <div class="email-panes">
-        <div class="email-list-pane" id="emailListPane">
-          <div class="empty-state">${t('请选择一个邮箱账号')}</div>
-        </div>
-        <div class="email-detail-pane" id="emailDetailPane">
-          <div class="empty-state">${t('选择一封邮件查看详情')}</div>
-        </div>
+        <section class="mail-account-pane">
+          <div class="pane-head"><span>${t('邮箱账号')}</span><input class="search-input" id="mailAccountSearch" placeholder="${t('搜索邮箱…')}" oninput="filterMailAccounts(this.value)"></div>
+          <div class="mail-account-list" id="mailAccountList">
+            ${activeAccounts.map(a => `<button type="button" class="mail-account-item" data-id="${a.id}" data-email="${esc(a.email.toLowerCase())}" onclick="loadEmailList(${a.id})"><span class="mail-account-email">${esc(a.email)}</span><span class="mail-account-meta"><span>${esc(a.group_name || '')}</span><span class="badge badge-${a.status}">${a.status}</span></span></button>`).join('')}
+            <div class="empty-state mail-account-empty" hidden>${t('无匹配账号')}</div>
+          </div>
+          <div id="emailAccountTags" class="email-account-tags"></div>
+        </section>
+        <section class="email-list-pane" id="emailListPane"><div class="empty-state">${t('请选择一个邮箱账号')}</div></section>
+        <section class="email-detail-pane" id="emailDetailPane"><div class="empty-state">${t('选择一封邮件查看详情')}</div></section>
       </div>
-    </div>
-  `;
-  if (state.pendingEmailAccount) {
-    const acc = state.accounts.find(a => String(a.id) === String(state.pendingEmailAccount));
-    const input = document.getElementById('emailAccountInput');
-    if (acc && input) {
-      input.value = acc.email;
-      loadEmailList(acc.id);
-    }
-    state.pendingEmailAccount = null;
-  }
+    </div>`;
+  const pending = state.pendingEmailAccount || state.selectedAccount;
+  if (pending && activeAccounts.some(a => String(a.id) === String(pending))) loadEmailList(pending);
+  state.pendingEmailAccount = null;
+}
+
+function filterMailAccounts(keyword) {
+  const kw = (keyword || '').trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('.mail-account-item').forEach(it => {
+    const hit = !kw || it.dataset.email.includes(kw);
+    it.hidden = !hit;
+    if (hit) visible++;
+  });
+  const empty = document.querySelector('.mail-account-empty');
+  if (empty) empty.hidden = visible > 0;
+}
+
+function updateCodeRadar() {
+  const radar = document.getElementById('codeRadar');
+  const box = document.getElementById('codeRadarCodes');
+  if (!radar || !box) return;
+  const codes = [...new Set((state.emailList || []).map(e => e.verificationCode).filter(Boolean))];
+  radar.hidden = codes.length === 0;
+  box.innerHTML = codes.map(c => `<button type="button" class="code-chip" onclick="copyText('${esc(c)}',this)">${esc(c)}</button>`).join('');
 }
 
 // ---- Searchable account combobox: a select and a type-to-filter input in one.
@@ -1535,6 +1539,7 @@ function renderEmailItems(emails, startIndex) {
         <div class="email-meta">
           <span class="email-date">${formatDate(e.receivedDateTime)}</span>
           <div class="email-badges">
+            ${e.verificationCode ? `<button type="button" class="mail-code" onclick="event.stopPropagation();copyText('${esc(e.verificationCode)}',this)">${esc(e.verificationCode)}</button>` : ''}
             ${e.hasAttachments ? '<span style="font-size:11px;color:var(--text-dim)">📎</span>' : ''}
           </div>
         </div>
@@ -1573,6 +1578,7 @@ async function loadEmailList(accountId) {
   state.emailList = [];
   state.selectedEmailIds.clear();
   updateEmailBatchActions();
+  document.querySelectorAll('.mail-account-item').forEach(it => it.classList.toggle('active', String(it.dataset.id) === String(accountId)));
   // Show the selected account's tags under the toolbar
   const tagBox = document.getElementById('emailAccountTags');
   if (tagBox) {
@@ -1586,11 +1592,13 @@ async function loadEmailList(accountId) {
   const { items, error } = await fetchEmailPage(accountId, 0);
   if (error) {
     pane.innerHTML = `<div class="empty-state" style="color:var(--danger)">${esc(tServer(error))}</div>`;
+    updateCodeRadar();
     return;
   }
 
   state.emailList = items;
   updateEmailCount();
+  updateCodeRadar();
 
   if (state.emailList.length === 0) {
     pane.innerHTML = `<div class="empty-state">${t('该文件夹暂无邮件')}</div>`;
@@ -1618,6 +1626,7 @@ async function loadMoreEmails() {
   if (!items.length) { wrap?.remove(); return; }
 
   state.emailList.push(...items);
+  updateCodeRadar();
   if (wrap) wrap.insertAdjacentHTML('beforebegin', renderEmailItems(items, startIndex));
   updateEmailCount();
 
@@ -1761,6 +1770,7 @@ function removeEmailsFromList(ids) {
   const detail = document.getElementById('emailDetailPane');
   if (detail) detail.innerHTML = `<div class="empty-state">${t('选择一封邮件查看详情')}</div>`;
   updateEmailCount();
+  updateCodeRadar();
   updateEmailBatchActions();
 }
 
@@ -1807,7 +1817,7 @@ async function renderTempEmails(el) {
   }
 
   el.innerHTML = toolbar + `
-    <div style="display:grid;grid-template-columns:320px 1fr;gap:16px;min-height:500px;">
+    <div class="temp-layout">
       <div class="card" style="padding:0;overflow-y:auto;max-height:calc(100vh - 200px)">
         ${state.tempEmails.map(e => `
           <div class="email-item" style="display:flex;justify-content:space-between;align-items:center">
@@ -2255,5 +2265,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   restoreSidebar();
   document.title = t('Outlook 邮件管理');
   const authed = await checkAuth();
-  if (authed) navigate('dashboard');
+  if (authed) navigate(location.hash === '#emails' ? 'emails' : 'dashboard');
 });
