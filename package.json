@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "hono": "^4.7.0"
+  },
+  "description": "Outlook mailbox hub on Cloudflare: bulk account management, token rotation, share links, code radar, multi-user workbench",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250525.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.18.0"
+  },
+  "license": "GPL-3.0-or-later",
+  "name": "outlook-mail-hub",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit",
+    "build:pages-zip": "node scripts/build-pages-zip.mjs",
+    "build:single": "node scripts/build-single.mjs",
+    "db:migrate": "wrangler d1 migrations apply outlook-mail-hub-db",
+    "db:migrate:local": "wrangler d1 migrations apply outlook-mail-hub-db --local",
+    "deploy": "wrangler d1 migrations apply outlook-mail-hub-db --remote && wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "vitest run"
+  },
+  "version": "1.0.0",
+  "type": "module"
+}

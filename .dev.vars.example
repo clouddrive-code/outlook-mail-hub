@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local dev; in production set these as Worker
+# secrets (wrangler secret put <NAME>) or fill them in during the
+# one-click Deploy to Cloudflare flow. Never commit real values.
+
+# Legacy single-admin password (leave empty to use multi-user only,
+# where the first registered user becomes admin)
+ADMIN_PASSWORD=
+# Required: signs session cookies and captchas. Use a long random string.
+COOKIE_SECRET=
+# Optional: GPTMail API key for temp-email feature
+GPTMAIL_API_KEY=

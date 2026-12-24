@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>邮件工作台 · Outlook Mail Hub</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#fbfbfb;--panel:#fff;--border:#e5e5e5;--text:#111;--muted:#666;--dim:#999;--hover:#f5f5f5;--active:#111}
+  @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--panel:#111;--border:#262626;--text:#f5f5f5;--muted:#a3a3a3;--dim:#737373;--hover:#1a1a1a;--active:#f5f5f5}}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--panel)}
+  header h1{font-size:16px;font-weight:650;letter-spacing:-.02em}
+  header .spacer{flex:1}
+  header a{color:var(--muted);font-size:13px;text-decoration:none}
+  header a:hover{color:var(--text)}
+  .radar{display:none;align-items:center;gap:10px;padding:8px 20px;border-bottom:1px solid var(--border);background:var(--panel);font-size:13px;overflow-x:auto;white-space:nowrap}
+  .radar.show{display:flex}
+  .radar .label{color:var(--muted);font-size:12px;letter-spacing:.08em}
+  .code-chip{border:1px solid var(--text);border-radius:999px;padding:2px 12px;font-family:ui-monospace,monospace;font-weight:700;cursor:pointer;background:transparent;color:var(--text)}
+  .code-chip:hover{background:var(--text);color:var(--bg)}
+  main{flex:1;display:grid;grid-template-columns:280px 380px 1fr;min-height:0}
+  .col{border-right:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+  .col:last-child{border-right:none}
+  .col-head{padding:14px 16px;border-bottom:1px solid var(--border)}
+  .col-head h2{font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
+  input[type=search]{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:13px;outline:none}
+  input[type=search]:focus{border-color:var(--text)}
+  .list{flex:1;overflow-y:auto}
+  .item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+  .item:hover{background:var(--hover)}
+  .item.selected{background:var(--hover);box-shadow:inset 3px 0 0 var(--text)}
+  .item .t{font-size:13.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .s{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-top:5px}
+  .badge{font-size:11px;border:1px solid var(--border);border-radius:999px;padding:0 8px;color:var(--muted)}
+  .badge.err{border-color:var(--text);color:var(--text)}
+  .folders{display:flex;gap:6px}
+  .folders button{flex:1;padding:6px 0;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);font-size:12.5px;cursor:pointer}
+  .folders button.on{background:var(--active);color:var(--bg);border-color:var(--active)}
+  .mail-code{display:inline-block;margin-top:6px;font-family:ui-monospace,monospace;font-weight:700;font-size:13px;border:1px solid var(--text);border-radius:6px;padding:1px 8px;cursor:pointer}
+  .empty{padding:40px 20px;text-align:center;color:var(--dim);font-size:13px}
+  .reader-head{padding:20px 24px;border-bottom:1px solid var(--border)}
+  .reader-head h2{font-size:19px;font-weight:650;letter-spacing:-.02em;line-height:1.35}
+  .reader-head .from{color:var(--muted);font-size:13px;margin-top:8px}
+  .reader-body{flex:1;overflow:auto;padding:20px 24px;font-size:14px;line-height:1.7}
+  .reader-body iframe{width:100%;height:100%;border:none;background:#fff}
+  @media (max-width:900px){main{grid-template-columns:1fr}.col{display:none}.col.mobile-show{display:flex}}
+</style>
+</head>
+<body>
+<header>
+  <h1>邮件工作台</h1>
+  <span class="spacer"></span>
+  <a href="/">← 管理后台</a>
+</header>
+<div class="radar" id="radar"><span class="label">验证码雷达</span><span id="radarCodes"></span></div>
+<main>
+  <section class="col mobile-show" id="colAccounts">
+    <div class="col-head"><h2>邮箱账号</h2><input type="search" id="accSearch" placeholder="搜索邮箱…"></div>
+    <div class="list" id="accList"><div class="empty">加载中…</div></div>
+  </section>
+  <section class="col" id="colMails">
+    <div class="col-head">
+      <h2 id="mailTitle">邮件</h2>
+      <div class="folders">
+        <button data-folder="inbox" class="on">收件箱</button>
+        <button data-folder="junkemail">垃圾箱</button>
+        <button data-folder="deleteditems">已删除</button>
+        <button data-folder="all">聚合</button>
+      </div>
+    </div>
+    <div class="list" id="mailList"><div class="empty">选择左侧账号</div></div>
+  </section>
+  <section class="col" id="colReader">
+    <div class="reader-head"><h2 id="readerSubject">未选择邮件</h2><div class="from" id="readerFrom"></div></div>
+    <div class="reader-body" id="readerBody"><div class="empty">在中间列表选择一封邮件阅读</div></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let accounts=[],currentAccount=null,currentFolder='inbox';
+async function api(path){const r=await fetch('/api'+path);const d=await r.json().catch(()=>({}));if(r.status===401){location.href='/login.html';throw new Error('unauthorized')}return d}
+function copyCode(code,el){navigator.clipboard?.writeText(code);if(el){const o=el.textContent;el.textContent='已复制';setTimeout(()=>el.textContent=o,1200)}}
+async function loadAccounts(){
+  const d=await api('/accounts');accounts=d.data||[];renderAccounts('');
+}
+function renderAccounts(kw){
+  const list=accounts.filter(a=>!kw||a.email.toLowerCase().includes(kw));
+  $('accList').innerHTML=list.length?list.map(a=>`
+    <div class="item ${currentAccount===a.id?'selected':''}" onclick="selectAccount(${a.id})">
+      <div class="t">${esc(a.email)}</div>
+      <div class="meta"><span>${esc(a.group_name||'')}</span>
+      <span class="badge ${a.status==='error'?'err':''}">${a.status==='active'?'正常':a.status==='error'?'异常':'停用'}</span></div>
+    </div>`).join(''):'<div class="empty">没有账号</div>';
+}
+$('accSearch').addEventListener('input',e=>renderAccounts(e.target.value.trim().toLowerCase()));
+async function selectAccount(id){
+  currentAccount=id;renderAccounts($('accSearch').value.trim().toLowerCase());
+  const acc=accounts.find(a=>a.id===id);$('mailTitle').textContent=acc?acc.email:'邮件';
+  document.querySelectorAll('.col').forEach(c=>c.classList.remove('mobile-show'));$('colMails').classList.add('mobile-show');
+  await loadMails();
+}
+document.querySelectorAll('.folders button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.folders button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  currentFolder=b.dataset.folder;if(currentAccount)loadMails();
+}));
+async function loadMails(){
+  $('mailList').innerHTML='<div class="empty">加载中…</div>';
+  const d=await api(`/accounts/${currentAccount}/emails?folder=${currentFolder}&top=30`);
+  const items=d.data?.items||[];
+  if(d.data?.error){$('mailList').innerHTML=`<div class="empty">${esc(d.data.error)}</div>`;return}
+  const codes=[...new Set(items.map(m=>m.verificationCode).filter(Boolean))];
+  $('radar').classList.toggle('show',codes.length>0);
+  $('radarCodes').innerHTML=codes.map(c=>`<button class="code-chip" onclick="copyCode('${c}',this)">${c}</button>`).join(' ');
+  $('mailList').innerHTML=items.length?items.map(m=>`
+    <div class="item" onclick="openMail('${encodeURIComponent(m.id)}',this)">
+      <div class="t" style="${m.isRead?'':'font-weight:750'}">${esc(m.subject)}</div>
+      <div class="s">${esc(m.from?.name||m.from?.address||'')} · ${esc(m.bodyPreview||'')}</div>
+      <div class="meta"><span>${new Date(m.receivedDateTime).toLocaleString()}</span>${m.hasAttachments?'<span>附件</span>':''}</div>
+      ${m.verificationCode?`<span class="mail-code" onclick="event.stopPropagation();copyCode('${m.verificationCode}',this)">${m.verificationCode}</span>`:''}
+    </div>`).join(''):'<div class="empty">没有邮件</div>';
+}
+async function openMail(encId,el){
+  document.querySelectorAll('#mailList .item').forEach(x=>x.classList.remove('selected'));el?.classList.add('selected');
+  document.querySelectorAll('.col').forEach(c=>c.classList.remove('mobile-show'));$('colReader').classList.add('mobile-show');
+  $('readerBody').innerHTML='<div class="empty">加载中…</div>';
+  const d=await api(`/accounts/${currentAccount}/emails/${encId}`);
+  const m=d.data;if(!m){$('readerBody').innerHTML='<div class="empty">读取失败</div>';return}
+  $('readerSubject').textContent=m.subject||'(无主题)';
+  $('readerFrom').textContent=`${m.from?.name||''} <${m.from?.address||''}> · ${new Date(m.receivedDateTime).toLocaleString()}${m.verificationCode?' · 验证码 '+m.verificationCode:''}`;
+  if(m.body?.contentType?.toLowerCase()==='html'){
+    const f=document.createElement('iframe');f.setAttribute('sandbox','');f.srcdoc=m.body.content;
+    $('readerBody').innerHTML='';$('readerBody').appendChild(f);
+  }else{
+    $('readerBody').innerHTML=`<pre style="white-space:pre-wrap;font:inherit">${esc(m.body?.content||m.bodyPreview||'')}</pre>`;
+  }
+}
+loadAccounts().catch(()=>{$('accList').innerHTML='<div class="empty">加载失败</div>'});
+</script>
+</body>
+</html>

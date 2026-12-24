@@ -1,0 +1,119 @@
+// Worker environment bindings
+export interface Env {
+  DB: D1Database;
+  ASSETS?: Fetcher;
+  ADMIN_PASSWORD?: string;
+  COOKIE_SECRET: string;
+  GPTMAIL_API_KEY?: string;
+  /** 'true' allows self-registration of multi-user accounts (default off when ADMIN_PASSWORD is set). */
+  ALLOW_REGISTER?: string;
+}
+
+export interface SessionUser {
+  id: number; // 0 = legacy single-admin
+  username: string;
+  role: 'admin' | 'user';
+  legacy?: boolean;
+}
+
+/** Hono generics used by protected routes. */
+export interface AppEnv {
+  Bindings: Env;
+  Variables: { user: SessionUser };
+}
+
+// Database row types
+export interface SettingRow {
+  key: string;
+  value: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GroupRow {
+  id: number;
+  name: string;
+  description: string;
+  color: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AccountRow {
+  id: number;
+  email: string;
+  client_id: string;
+  refresh_token: string;
+  password: string;
+  group_id: number;
+  remark: string;
+  status: string;
+  // Added by migration 0005; optional so rows from a not-yet-migrated DB
+  // (manual deploy without running migrations) still type-check / work.
+  last_error?: string;
+  last_error_at?: string | null;
+  last_sync_at?: string | null;
+  // Added by migration 0006; NULL = legacy-admin owned.
+  owner_id?: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TempEmailRow {
+  id: number;
+  email: string;
+  source: string;
+  remark: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// API response types
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+// Graph API types
+export interface GraphTokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  refresh_token?: string;
+}
+
+export interface GraphMailMessage {
+  id: string;
+  subject: string;
+  from: {
+    emailAddress: {
+      name: string;
+      address: string;
+    };
+  };
+  toRecipients: Array<{
+    emailAddress: {
+      name: string;
+      address: string;
+    };
+  }>;
+  ccRecipients?: Array<{
+    emailAddress: {
+      name: string;
+      address: string;
+    };
+  }>;
+  receivedDateTime: string;
+  bodyPreview: string;
+  isRead: boolean;
+  hasAttachments: boolean;
+  body?: {
+    contentType: string;
+    content: string;
+  };
+}

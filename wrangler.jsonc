@@ -1,0 +1,32 @@
+{
+  // Outlook Mail Hub — Worker + Static Assets.
+  // "Deploy to Cloudflare" button: provisions the D1 database below
+  // (binding DB) and prompts for the secrets in .dev.vars.example.
+  // For manual deploys, create the DB first and fill in database_id:
+  //   wrangler d1 create outlook-mail-hub-db
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "outlook-mail-hub",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/s/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "outlook-mail-hub-db",
+      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    // Token rotation every 30 min (auto-slows after first full cycle);
+    // email push hourly at :15. Pages deployments have no cron.
+    "crons": ["0,30 * * * *", "15 * * * *"]
+  },
+  "vars": {
+    "ALLOW_REGISTER": "false"
+  }
+}
