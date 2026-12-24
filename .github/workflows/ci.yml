@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Build single-file Worker
+        run: npm run build:single
+
+      - name: Build Pages ZIP
+        run: npm run build:pages-zip
+
+      - name: Verify build outputs
+        run: |
+          test -s dist/worker.js
+          test -s dist/outlook-mail-hub-pages.zip
+          unzip -l dist/outlook-mail-hub-pages.zip

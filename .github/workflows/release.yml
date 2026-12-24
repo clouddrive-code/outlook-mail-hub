@@ -1,0 +1,98 @@
+name: Release builds
+
+# Every push to main, every v* tag, and manual runs automatically build:
+#   - outlook-mail-hub-worker.js      single-file Worker (paste deploy)
+#   - outlook-mail-hub-pages.zip      Cloudflare Pages Direct Upload ZIP
+#   - *.sha256                        checksums for both
+# Pushes/manual runs upload them as workflow artifacts (30 days);
+# v* tags additionally publish them as a GitHub Release.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Build single-file Worker and Pages ZIP
+        run: |
+          npm run build:single
+          npm run build:pages-zip
+          cp dist/worker.js dist/outlook-mail-hub-worker.js
+          cd dist
+          sha256sum outlook-mail-hub-worker.js > outlook-mail-hub-worker.js.sha256
+          sha256sum outlook-mail-hub-pages.zip > outlook-mail-hub-pages.zip.sha256
+          ls -lh outlook-mail-hub-worker.js outlook-mail-hub-pages.zip *.sha256
+          unzip -l outlook-mail-hub-pages.zip
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: outlook-mail-hub-${{ github.ref_name }}
+          path: |
+            dist/outlook-mail-hub-worker.js
+            dist/outlook-mail-hub-worker.js.sha256
+            dist/outlook-mail-hub-pages.zip
+            dist/outlook-mail-hub-pages.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/release-notes.md <<'EOF'
+          ## Outlook Mail Hub ${{ github.ref_name }}
+
+          Automated build — pick one deploy form:
+
+          - **`outlook-mail-hub-worker.js`** — single-file Worker: create a Worker in the Cloudflare dashboard, paste the whole file, bind D1 as `DB`, set `ADMIN_PASSWORD` + `COOKIE_SECRET` secrets, add cron triggers `0,30 * * * *` and `15 * * * *`. This is the full version (automatic token rotation runs).
+          - **`outlook-mail-hub-pages.zip`** — Cloudflare Pages Direct Upload: upload the ZIP, bind D1 as `DB`, set `ADMIN_PASSWORD` + `COOKIE_SECRET`. Note: Pages has no Cron Triggers, so automatic token rotation / mail push do not run on Pages.
+
+          Or use the one-click **Deploy to Cloudflare** button in the README.
+
+          Verify downloads with the attached `.sha256` files (`sha256sum -c <file>.sha256`).
+          EOF
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" \
+              dist/outlook-mail-hub-worker.js \
+              dist/outlook-mail-hub-worker.js.sha256 \
+              dist/outlook-mail-hub-pages.zip \
+              dist/outlook-mail-hub-pages.zip.sha256 \
+              --clobber
+          else
+            gh release create "${{ github.ref_name }}" \
+              dist/outlook-mail-hub-worker.js \
+              dist/outlook-mail-hub-worker.js.sha256 \
+              dist/outlook-mail-hub-pages.zip \
+              dist/outlook-mail-hub-pages.zip.sha256 \
+              --title "Outlook Mail Hub ${{ github.ref_name }}" \
+              --notes-file /tmp/release-notes.md
+          fi
