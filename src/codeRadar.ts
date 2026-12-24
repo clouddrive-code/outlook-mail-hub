@@ -50,6 +50,9 @@ export function extractVerificationCode(
     const code = text.match(regex)?.[1]?.trim();
     if (code && isValidCandidate(code)) return code;
   }
+  // Grouped codes: 123-456 / 123 456 near a keyword
+  const grouped = text.match(/(?:验证码|code|otp|pin)[^0-9]{0,20}([0-9]{3})[- ]([0-9]{3,4})\b/i);
+  if (grouped) return grouped[1] + grouped[2];
   const lower = text.toLowerCase();
   if (KEYWORDS.some((k) => lower.includes(k))) {
     for (const num of text.match(/\b([0-9]{4,8})\b/g) ?? []) {

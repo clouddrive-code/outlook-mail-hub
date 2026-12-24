@@ -3,7 +3,8 @@ import type { AppEnv, Env } from './types';
 import { authMiddleware, requireAdmin } from './auth';
 import { ensureSchema } from './schema';
 import { serveEmbeddedAsset } from './serveAssets';
-import { fail } from './response';
+import { fail, ok } from './response';
+import { query } from './db';
 import { runTokenRefresh, runEmailPush } from './cron';
 import authRoutes from './routes/auth';
 import groupRoutes from './routes/groups';
@@ -19,6 +20,22 @@ import shareAdminRoutes from './routes/shareAdmin';
 import userRoutes from './routes/users';
 
 const app = new Hono<AppEnv>();
+
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'same-origin');
+  if (new URL(c.req.url).protocol === 'https:') c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  if (c.req.path.startsWith('/api/')) c.header('Cache-Control', 'no-store');
+});
+
+// Public liveness probe (no data leaked); DB ping only.
+app.get('/api/health', async (c) => {
+  let db = 'ok';
+  try { await c.env.DB.prepare('SELECT 1').first(); } catch { db = 'error'; }
+  return ok({ status: db === 'ok' ? 'ok' : 'degraded', db, time: new Date().toISOString() });
+});
 
 // Global error handler: turn opaque 500s into actionable JSON so the frontend
 // can surface a real message (and so misconfigured deployments self-explain).
@@ -89,6 +106,12 @@ app.use('/api/users', requireAdmin());
 app.use('/api/users/*', requireAdmin());
 app.route('/api/users', userRoutes);
 app.route('/api/temp-emails', tempEmailRoutes);
+app.use('/api/audit', requireAdmin());
+app.get('/api/audit', async (c) => {
+  const limit = Math.min(parseInt(c.req.query('limit') || '100', 10) || 100, 500);
+  const rows = await query(c.env.DB, 'SELECT id, actor, action, detail, created_at FROM audit_log ORDER BY id DESC LIMIT ?', [limit]).catch(() => []);
+  return ok(rows);
+});
 
 export { app };
 
