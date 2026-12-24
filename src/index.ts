@@ -126,7 +126,7 @@ export default {
         const res = await env.ASSETS.fetch(req);
         if (res.ok) return res;
       }
-      return serveEmbeddedAsset(pathname) ?? new Response('Not Found', { status: 404 });
+      return serveEmbeddedAsset(pathname, req) ?? new Response('Not Found', { status: 404 });
     }
     return app.fetch(req, env, ctx);
   },
