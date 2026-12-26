@@ -52,10 +52,11 @@ emails.get('/', async (c) => {
     bodyPreview: e.bodyPreview ?? '',
     isRead: e.isRead,
     hasAttachments: e.hasAttachments,
+    folder: e.folder ?? folder,
     verificationCode: extractVerificationCode(e.subject, e.bodyPreview),
   }));
 
-  return ok({ items, total: items.length, hasMore: result.hasMore ?? false, nextSkip: result.nextSkip ?? skip + items.length });
+  return ok({ items, folder, total: items.length, hasMore: result.hasMore ?? false, nextSkip: result.nextSkip ?? skip + items.length });
 });
 
 // GET /api/accounts/:id/emails/:messageId
