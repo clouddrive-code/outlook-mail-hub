@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "outlook-mail-hub-db",
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      "database_id": "d940ac83-177d-4ac6-99ec-e6f809ca936f",
       "migrations_dir": "migrations"
     }
   ],
