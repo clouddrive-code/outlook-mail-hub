@@ -208,3 +208,5 @@ This project is a derivative work based on [roseforyou/cf-outlook-email](https:/
 ## License
 
 [GPL-3.0-or-later](./LICENSE). Derivative works must also be open-sourced under GPL-3.0 with full source.
+
+<!-- deploy trigger 2026-12-26 -->
