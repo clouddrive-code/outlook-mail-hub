@@ -88,6 +88,44 @@ describe('fetchEmails resilience', () => {
     await fetchEmails('at', { top: 9999, skip: -5 });
   });
 
+  it('junk folder: retries without $orderby when Graph rejects it', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.includes('$orderby')) {
+        return Response.json({ error: { code: 'InefficientFilter', message: 'filter too complex' } }, { status: 400 });
+      }
+      return Response.json({ value: [{ id: 'j1', subject: 'spammy', receivedDateTime: '2026-12-26T00:00:00Z' }] });
+    }));
+    const res = await fetchEmails('at', { folder: 'junkemail', top: 20 });
+    expect(res.error).toBeUndefined();
+    expect(res.items).toHaveLength(1);
+    expect(res.items?.[0].folder).toBe('junkemail');
+    expect(urls[0]).toContain('/mailFolders/junkemail/messages');
+  });
+
+  it('junk folder: resolves real folder id when well-known name 404s', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/mailFolders/junkemail/messages')) {
+        return Response.json({ error: { code: 'ErrorItemNotFound', message: 'not found' } }, { status: 404 });
+      }
+      if (url.includes('/me/mailFolders?')) {
+        return Response.json({ value: [
+          { id: 'inbox-id', displayName: 'Inbox', wellKnownName: 'inbox' },
+          { id: 'junk-id-123', displayName: '垃圾邮件', wellKnownName: null },
+        ] });
+      }
+      if (url.includes('/mailFolders/junk-id-123/messages')) {
+        return Response.json({ value: [{ id: 'j2', subject: 'in junk', receivedDateTime: '2026-12-26T01:00:00Z' }] });
+      }
+      return Response.json({ value: [] });
+    }));
+    const res = await fetchEmails('at', { folder: 'junkemail', top: 20 });
+    expect(res.error).toBeUndefined();
+    expect(res.items?.[0].id).toBe('j2');
+    expect(res.items?.[0].folder).toBe('junkemail');
+  });
+
   it('keyword search does not combine $search with $orderby', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       expect(url).toContain('$search=');
