@@ -282,3 +282,4 @@ progress::-moz-progress-bar{background:var(--success);border-radius:999px}
   .email-detail-pane{padding:18px 16px}
   .modal-body{padding:16px}.modal-header,.modal-footer{padding-left:16px;padding-right:16px}
 }
+.badge-junk{background:#f59e0b22;color:#b45309}

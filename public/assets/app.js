@@ -1537,7 +1537,7 @@ function renderEmailItems(emails, startIndex) {
           <span class="email-date">${formatDate(e.receivedDateTime)}</span>
           <div class="email-badges">
             ${e.verificationCode ? `<button type="button" class="mail-code" onclick="event.stopPropagation();copyText('${esc(e.verificationCode)}',this)">${esc(e.verificationCode)}</button>` : ''}
-            ${e.hasAttachments ? '<span style="font-size:11px;color:var(--text-dim)">📎</span>' : ''}
+            ${e.folder === 'junkemail' ? `<span class="badge badge-junk">${t('垃圾箱')}</span>` : ''}${e.hasAttachments ? '<span style="font-size:11px;color:var(--text-dim)">📎</span>' : ''}
           </div>
         </div>
       </div>
@@ -1565,11 +1565,17 @@ function copySelectedEmail(btn) {
 
 function updateEmailCount() {
   const countEl = document.getElementById('emailCount');
-  if (countEl) countEl.textContent = t('已加载 {n} 封', { n: state.emailList.length });
+  if (!countEl) return;
+  const sel = document.getElementById('emailFolder');
+  const label = sel?.selectedOptions?.[0]?.textContent?.trim();
+  countEl.textContent = (label ? label + ' · ' : '') + t('已加载 {n} 封', { n: state.emailList.length });
 }
 
+let emailListSeq = 0;
 async function loadEmailList(accountId) {
   if (!accountId) return;
+  const seq = ++emailListSeq;
+  const reqFolder = document.getElementById('emailFolder')?.value || 'inbox';
   state.selectedAccount = accountId;
   state.selectedEmail = null;
   state.emailList = [];
@@ -1587,6 +1593,9 @@ async function loadEmailList(accountId) {
   document.getElementById('emailDetailPane').innerHTML = `<div class="empty-state">${t('选择一封邮件查看详情')}</div>`;
 
   const { items, error } = await fetchEmailPage(accountId, 0);
+  // A slower earlier request (e.g. inbox) must not overwrite the folder
+  // the user has since switched to (e.g. junk) — that made junk look empty.
+  if (seq !== emailListSeq) return;
   if (error) {
     pane.innerHTML = `<div class="empty-state" style="color:var(--danger)">${esc(tServer(error))}</div>`;
     updateCodeRadar();
