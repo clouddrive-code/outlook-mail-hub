@@ -263,7 +263,7 @@ export async function fetchEmails(
     // bodyPreview is hard-capped at 255 chars by Graph; select `body` for
     // the full text. Same single Graph request either way.
     $select:
-      'id,subject,from,receivedDateTime,bodyPreview,isRead,hasAttachments' +
+      'id,subject,from,receivedDateTime,bodyPreview,isRead,hasAttachments,parentFolderId' +
       (includeBody ? ',body' : ''),
   });
 
@@ -283,21 +283,44 @@ export async function fetchEmails(
     params.set('$orderby', 'receivedDateTime desc');
   }
 
-  const url = `${GRAPH_BASE}/me/mailFolders/${folder}/messages?${params.toString()}`;
+  // Some consumer Outlook mailboxes reject the well-known folder name
+  // (notably junkemail) or $orderby on it, returning 404/400 even though
+  // the folder has mail — the workbench then showed an empty junk box.
+  // Fallbacks, in order: (1) retry without $orderby and sort client-side,
+  // (2) resolve the real folder id from /me/mailFolders (matching
+  // wellKnownName or a junk/spam display name) and query by id.
+  const attempt = async (folderRef: string, withOrder: boolean) => {
+    const q = new URLSearchParams(params);
+    if (!withOrder) q.delete('$orderby');
+    const res = await fetchWithRetry(
+      `${GRAPH_BASE}/me/mailFolders/${encodeURIComponent(folderRef)}/messages?${q.toString()}`,
+      { headers }
+    );
+    return res;
+  };
 
   try {
-    const res = await fetchWithRetry(url, { headers });
+    let res = await attempt(folder, !keyword);
+    if (!res.ok && !keyword && (res.status === 400 || res.status === 404)) {
+      await res.body?.cancel().catch(() => {});
+      res = await attempt(folder, false);
+    }
+    if (!res.ok && (res.status === 400 || res.status === 404)) {
+      const folderId = await resolveMailFolderId(accessToken, folder);
+      if (folderId && folderId !== folder) {
+        await res.body?.cancel().catch(() => {});
+        res = await attempt(folderId, false);
+      }
+    }
     if (!res.ok) {
       return { error: await graphErrorFromResponse(res, '获取邮件失败') };
     }
 
     const data = (await res.json()) as { value: GraphMailMessage[]; '@odata.nextLink'?: string };
-    let items = data.value || [];
-    if (keyword) {
-      items = [...items].sort((a, b) =>
-        (b.receivedDateTime ?? '').localeCompare(a.receivedDateTime ?? '')
-      );
-    }
+    let items = (data.value || []).map((m) => ({ ...m, folder }));
+    items = [...items].sort((a, b) =>
+      (b.receivedDateTime ?? '').localeCompare(a.receivedDateTime ?? '')
+    );
     const hasMore = Boolean(data['@odata.nextLink']) || items.length === top;
     return { items, hasMore, nextSkip: skip + items.length };
   } catch (e) {
@@ -307,6 +330,40 @@ export async function fetchEmails(
         message: `Network error fetching emails: ${e instanceof Error ? e.message : 'unknown'}`,
       },
     };
+  }
+}
+
+// Resolve a well-known folder name to the mailbox's real folder id.
+// Junk folders in particular may be named Junk / Spam / 垃圾邮件 depending
+// on mailbox language, and some accounts only answer by id.
+const FOLDER_ALIASES: Record<string, string[]> = {
+  inbox: ['inbox', '收件箱'],
+  junkemail: ['junkemail', 'junk', 'spam', '垃圾邮件', '垃圾箱', '垃圾郵件'],
+  deleteditems: ['deleteditems', 'deleted items', '已删除', '已刪除'],
+  sentitems: ['sentitems', 'sent items', '已发送', '已傳送'],
+  drafts: ['drafts', '草稿'],
+  archive: ['archive', '存档', '封存'],
+};
+
+async function resolveMailFolderId(accessToken: string, folder: string): Promise<string | null> {
+  try {
+    const res = await fetchWithRetry(
+      `${GRAPH_BASE}/me/mailFolders?$top=100&$select=id,displayName,wellKnownName,totalItemCount`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      value?: Array<{ id: string; displayName?: string; wellKnownName?: string }>;
+    };
+    const aliases = FOLDER_ALIASES[folder] ?? [folder];
+    const hit = (data.value ?? []).find(
+      (f) =>
+        aliases.includes((f.wellKnownName ?? '').toLowerCase()) ||
+        aliases.includes((f.displayName ?? '').trim().toLowerCase())
+    );
+    return hit?.id ?? null;
+  } catch {
+    return null;
   }
 }
 

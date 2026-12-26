@@ -89,6 +89,9 @@ export interface GraphTokenResponse {
 
 export interface GraphMailMessage {
   id: string;
+  parentFolderId?: string;
+  /** Well-known folder this message was listed from (set by fetchEmails). */
+  folder?: string;
   subject: string;
   from: {
     emailAddress: {
