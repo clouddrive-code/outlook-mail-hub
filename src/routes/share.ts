@@ -42,9 +42,11 @@ async function resolveAccount(db: D1Database, token: string): Promise<AccountRow
 // Public page shell. Sensitive data remains behind token validation in the API.
 share.get('/:token', async (c) => {
   const assetUrl = new URL('/share.html', c.req.url);
-  const response = c.env.ASSETS
-    ? await c.env.ASSETS.fetch(new Request(assetUrl))
-    : serveEmbeddedAsset('/share.html');
+  // Inlined page first (single-file Edit code deploy), ASSETS as fallback:
+  // the binding's uploaded copy can lag behind the pasted code.
+  const response =
+    serveEmbeddedAsset('/share.html') ??
+    (c.env.ASSETS ? await c.env.ASSETS.fetch(new Request(assetUrl)) : null);
   if (!response || !response.ok) return notFound('收码页面不可用');
   return new Response(response.body, { status: response.status, headers: response.headers });
 });
