@@ -98,7 +98,7 @@ describe('independent mailbox links', () => {
     expect(mockDB.prepare).not.toHaveBeenCalled();
   });
 
-  it('returns only one linked mailbox and safe recent-mail fields', async () => {
+  it('returns inbox+junk mail with no preview summary or account secrets', async () => {
     const share = (await import('../src/routes/share')).default;
     const mockDB = createMockDB();
     mockDB._stmt.first.mockResolvedValue({
@@ -113,10 +113,20 @@ describe('independent mailbox links', () => {
       .mockResolvedValueOnce(Response.json({ access_token: 'graph-access-token' }))
       .mockResolvedValueOnce(Response.json({
         value: [{
-          id: 'mail-id',
-          subject: 'Sign in',
+          id: 'inbox-id',
+          subject: 'Welcome',
           from: { emailAddress: { name: 'Sender', address: 'sender@example.com' } },
           receivedDateTime: '2026-01-01T00:00:00Z',
+          bodyPreview: 'Hello there',
+          body: { contentType: 'text', content: 'Hello there' },
+        }],
+      }))
+      .mockResolvedValueOnce(Response.json({
+        value: [{
+          id: 'junk-id',
+          subject: 'Sign in',
+          from: { emailAddress: { name: 'Sender', address: 'sender@example.com' } },
+          receivedDateTime: '2026-01-02T00:00:00Z',
           bodyPreview: 'Your code is 482913',
           body: { contentType: 'text', content: 'Your code is 482913' },
         }],
@@ -131,21 +141,28 @@ describe('independent mailbox links', () => {
       const body = await res.json() as { data: { email: string; items: Array<Record<string, unknown>> } };
       expect(res.status).toBe(200);
       expect(body.data.email).toBe('a@b.c');
+      // Newest first: the junk-folder verification mail leads the list.
+      expect(body.data.items).toHaveLength(2);
       expect(body.data.items[0]).toMatchObject({
+        id: 'junk-id',
         subject: 'Sign in',
         from: { name: 'Sender', address: 'sender@example.com' },
-        bodyPreview: 'Your code is 482913',
+        folder: 'junkemail',
         verificationCode: '482913',
       });
+      expect(body.data.items[1]).toMatchObject({ id: 'inbox-id', folder: 'inbox' });
+      // No summary/preview or body content rides along in the list.
+      expect(body.data.items[0]).not.toHaveProperty('bodyPreview');
+      expect(body.data.items[0]).not.toHaveProperty('body');
       expect(JSON.stringify(body)).not.toContain('private-refresh-token');
       expect(JSON.stringify(body)).not.toContain('private-password');
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it('only serves detail for a message in that link mailbox recent inbox', async () => {
+  it('serves detail for a junk-folder message in that link mailbox', async () => {
     const share = (await import('../src/routes/share')).default;
     const mockDB = createMockDB();
     mockDB._stmt.first.mockResolvedValue({
@@ -157,6 +174,7 @@ describe('independent mailbox links', () => {
     });
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ access_token: 'graph-access-token' }))
+      .mockResolvedValueOnce(Response.json({ value: [] }))
       .mockResolvedValueOnce(Response.json({ value: [{ id: 'listed-message' }] }))
       .mockResolvedValueOnce(Response.json({
         id: 'listed-message',
@@ -176,18 +194,19 @@ describe('independent mailbox links', () => {
       expect(res.status).toBe(200);
       expect(body.data).toMatchObject({
         subject: 'Verification',
+        folder: 'junkemail',
         bodyContentType: 'html',
         body: '<p>Code: 123456</p><script>alert(1)</script>',
       });
       expect(body.data).not.toHaveProperty('id');
       expect(body.data).not.toHaveProperty('refresh_token');
-      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it('does not request Graph detail for an email outside the recent inbox', async () => {
+  it('does not request Graph detail for an email outside the recent inbox+junk set', async () => {
     const share = (await import('../src/routes/share')).default;
     const mockDB = createMockDB();
     mockDB._stmt.first.mockResolvedValue({
@@ -195,7 +214,8 @@ describe('independent mailbox links', () => {
     });
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ access_token: 'graph-access-token' }))
-      .mockResolvedValueOnce(Response.json({ value: [{ id: 'allowed-message' }] }));
+      .mockResolvedValueOnce(Response.json({ value: [{ id: 'allowed-message' }] }))
+      .mockResolvedValueOnce(Response.json({ value: [{ id: 'junk-message' }] }));
     vi.stubGlobal('fetch', fetchMock);
     try {
       const res = await share.request(
@@ -204,7 +224,7 @@ describe('independent mailbox links', () => {
         { DB: mockDB } as any
       );
       expect(res.status).toBe(404);
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
     }
