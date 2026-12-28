@@ -98,6 +98,23 @@ describe('independent mailbox links', () => {
     expect(mockDB.prepare).not.toHaveBeenCalled();
   });
 
+  it('serves only whitelisted share assets under /s/assets', async () => {
+    const share = (await import('../src/routes/share')).default;
+    const mockDB = createMockDB();
+    const assetsFetch = vi.fn().mockResolvedValue(
+      new Response('/* share js */', { headers: { 'Content-Type': 'text/javascript' } })
+    );
+    const env = { DB: mockDB, ASSETS: { fetch: assetsFetch } } as any;
+    const okRes = await share.request('/assets/share.js', { method: 'GET' }, env);
+    expect(okRes.status).toBe(200);
+    expect(await okRes.text()).toContain('share js');
+    expect(new URL(assetsFetch.mock.calls[0][0].url).pathname).toBe('/assets/share.js');
+    const badRes = await share.request('/assets/app.js', { method: 'GET' }, env);
+    expect(badRes.status).toBe(404);
+    expect(assetsFetch).toHaveBeenCalledTimes(1);
+    expect(mockDB.prepare).not.toHaveBeenCalled();
+  });
+
   it('returns inbox+junk mail with no preview summary or account secrets', async () => {
     const share = (await import('../src/routes/share')).default;
     const mockDB = createMockDB();
