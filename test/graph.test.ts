@@ -126,14 +126,35 @@ describe('fetchEmails resilience', () => {
     expect(res.items?.[0].folder).toBe('junkemail');
   });
 
-  it('keyword search does not combine $search with $orderby', async () => {
+  it('keyword search does not combine $search with $orderby or $skip', async () => {
     const fetchMock = vi.fn(async (url: string) => {
-      expect(url).toContain('$search=');
-      expect(url).not.toContain('$orderby');
+      const decoded = decodeURIComponent(url);
+      expect(decoded).toContain('$search=');
+      expect(decoded).not.toContain('$orderby');
+      // Graph 400s on $skip+$search, even $skip=0 — this broke all search.
+      expect(decoded).not.toContain('$skip');
       return Response.json({ value: [] });
     });
     vi.stubGlobal('fetch', fetchMock);
     await fetchEmails('at', { keyword: 'code "123"' });
+  });
+
+  it('keyword search pages client-side instead of sending $skip', async () => {
+    const rows = Array.from({ length: 5 }, (_, i) => ({
+      id: `m${i}`,
+      subject: `hit ${i}`,
+      receivedDateTime: `2026-01-0${5 - i}T00:00:00Z`,
+    }));
+    const fetchMock = vi.fn(async (url: string) => {
+      const decoded = decodeURIComponent(url);
+      expect(decoded).not.toContain('$skip');
+      expect(decoded).toContain('$top=4');
+      return Response.json({ value: rows.slice(0, 4) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await fetchEmails('at', { keyword: 'hit', top: 2, skip: 2 });
+    expect(res.items?.map((m) => m.id)).toEqual(['m2', 'm3']);
+    expect(res.nextSkip).toBe(4);
   });
 });
 
