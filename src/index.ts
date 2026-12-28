@@ -120,13 +120,17 @@ export default {
     const { pathname } = new URL(req.url);
     const isApi = pathname.startsWith('/api/') || pathname.startsWith('/s/');
     if (!isApi) {
-      // Static frontend: ASSETS binding (wrangler/Pages) or inlined copy
-      // (single-file Worker, where there is no assets binding).
+      // Static frontend: an inlined copy (single-file Worker pasted via
+      // Edit code) wins over the ASSETS binding, whose uploaded files may
+      // be older than the pasted code; normal wrangler/Pages builds have
+      // no inlined copy and fall through to ASSETS.
+      const embedded = serveEmbeddedAsset(pathname, req);
+      if (embedded) return embedded;
       if (env.ASSETS) {
         const res = await env.ASSETS.fetch(req);
         if (res.ok) return res;
       }
-      return serveEmbeddedAsset(pathname, req) ?? new Response('Not Found', { status: 404 });
+      return new Response('Not Found', { status: 404 });
     }
     return app.fetch(req, env, ctx);
   },
