@@ -57,7 +57,11 @@ share.get('/:token/data', async (c) => {
   const tokenResult = await getTokenAndRefresh(c.env.DB, account);
   if (!tokenResult.token) return fail('MAIL_AUTH_FAILED', '邮箱授权暂不可用，请稍后重试', 502);
 
-  const result = await fetchEmails(tokenResult.token, { folder: 'inbox', top: 20, includeBody: true });
+  // Inbox + junk merged: verification mail often lands in junk, and a
+  // code-receiving link that cannot see it is useless. The list carries
+  // no body/preview summary — the full mail is one tap away via /email —
+  // which also keeps message content out of the list response entirely.
+  const result = await fetchEmails(tokenResult.token, { folder: 'all', top: 20, includeBody: true });
   if (result.error) {
     return fail('MAIL_FETCH_FAILED', '暂时无法读取邮件，请稍后重试', 502);
   }
@@ -72,7 +76,7 @@ share.get('/:token/data', async (c) => {
         address: email.from?.emailAddress?.address ?? '未知',
       },
       receivedDateTime: email.receivedDateTime,
-      bodyPreview: (email.bodyPreview || body).slice(0, 500),
+      folder: email.folder === 'junkemail' ? 'junkemail' : 'inbox',
       verificationCode: extractVerificationCode(`${email.subject ?? ''}\n${body}`),
     };
   });
@@ -83,7 +87,9 @@ share.get('/:token/data', async (c) => {
   );
 });
 
-// Details are restricted to message IDs in the latest 20 inbox messages for this link's mailbox.
+// Details are restricted to message IDs in the latest 20 inbox+junk
+// messages for this link's mailbox — the same set the list endpoint
+// returns, so a link can never be used to read arbitrary mail by id.
 share.get('/:token/email', async (c) => {
   const account = await resolveAccount(c.env.DB, c.req.param('token'));
   if (!account || account.status === 'disabled') return notFound('收码链接无效或已禁用');
@@ -94,9 +100,10 @@ share.get('/:token/email', async (c) => {
   const tokenResult = await getTokenAndRefresh(c.env.DB, account);
   if (!tokenResult.token) return fail('MAIL_AUTH_FAILED', '邮箱授权暂不可用，请稍后重试', 502);
 
-  const inbox = await fetchEmails(tokenResult.token, { folder: 'inbox', top: 20 });
-  if (inbox.error) return fail('MAIL_FETCH_FAILED', '暂时无法读取邮件，请稍后重试', 502);
-  if (!(inbox.items ?? []).some((email) => email.id === messageId)) return notFound('邮件不存在');
+  const recent = await fetchEmails(tokenResult.token, { folder: 'all', top: 20 });
+  if (recent.error) return fail('MAIL_FETCH_FAILED', '暂时无法读取邮件，请稍后重试', 502);
+  const listed = (recent.items ?? []).find((email) => email.id === messageId);
+  if (!listed) return notFound('邮件不存在');
 
   const result = await fetchEmailDetail(tokenResult.token, messageId);
   if (result.error || !result.item) return notFound('邮件不存在');
@@ -111,6 +118,7 @@ share.get('/:token/email', async (c) => {
         address: email.from?.emailAddress?.address ?? '未知',
       },
       receivedDateTime: email.receivedDateTime,
+      folder: listed.folder === 'junkemail' ? 'junkemail' : 'inbox',
       body: (email.body?.content ?? email.bodyPreview ?? '').slice(0, 20000),
       bodyContentType: email.body?.contentType ?? 'text',
     },
