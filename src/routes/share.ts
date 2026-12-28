@@ -39,6 +39,25 @@ async function resolveAccount(db: D1Database, token: string): Promise<AccountRow
   );
 }
 
+// Share page JS/CSS are served under /s/ on purpose: static-asset
+// routing only runs the Worker first for /api/* and /s/*, so a plain
+// /assets/share.js request is answered by the ASSETS binding's uploaded
+// (possibly stale) copy and never reaches this code. Whitelisted names
+// only; inlined copy first, ASSETS as fallback.
+const SHARE_ASSETS = new Set(['share.js', 'share.css']);
+share.get('/assets/:file', async (c) => {
+  const file = c.req.param('file');
+  if (!SHARE_ASSETS.has(file)) return notFound('收码页面不可用');
+  const embedded = serveEmbeddedAsset(`/assets/${file}`);
+  if (embedded) return embedded;
+  if (c.env.ASSETS) {
+    const assetUrl = new URL(`/assets/${file}`, c.req.url);
+    const response = await c.env.ASSETS.fetch(new Request(assetUrl));
+    if (response.ok) return new Response(response.body, { status: response.status, headers: response.headers });
+  }
+  return notFound('收码页面不可用');
+});
+
 // Public page shell. Sensitive data remains behind token validation in the API.
 share.get('/:token', async (c) => {
   const assetUrl = new URL('/share.html', c.req.url);
