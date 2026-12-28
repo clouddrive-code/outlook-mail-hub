@@ -65,7 +65,7 @@ export async function runTokenRefresh(env: Env, opts: { force?: boolean } = {}):
                 COALESCE(SUM(CASE WHEN updated_at IS NULL OR updated_at = ''
                                    OR updated_at < datetime('now', '-72 hours')
                                   THEN 1 ELSE 0 END), 0) AS stale
-         FROM accounts WHERE status != 'disabled'`
+         FROM accounts WHERE status = 'active'`
       );
       if (row && row.total > 0 && row.stale === 0) {
         slowMode = true;
@@ -84,10 +84,14 @@ export async function runTokenRefresh(env: Env, opts: { force?: boolean } = {}):
     MAX_BATCH
   );
 
-  // Oldest-updated active accounts first, so refreshes rotate across runs
+  // Oldest-updated active accounts first, so refreshes rotate across runs.
+  // status='error' accounts have a permanently dead grant (expired /
+  // missing Graph scope): retrying them every run only regenerates the
+  // same error, so they wait for manual re-authorization (which flips
+  // them back to 'active') instead of being polled forever.
   const accounts = await query<AccountRow>(
     db,
-    `SELECT * FROM accounts WHERE status != 'disabled' ORDER BY updated_at ASC LIMIT ?`,
+    `SELECT * FROM accounts WHERE status = 'active' ORDER BY updated_at ASC LIMIT ?`,
     [batch]
   );
 
@@ -142,10 +146,12 @@ export async function runEmailPush(env: Env, opts: { force?: boolean } = {}): Pr
     }
   }
 
-  // Oldest-updated active accounts first so coverage rotates across runs
+  // Oldest-updated active accounts first so coverage rotates across runs.
+  // Permanently-errored accounts are skipped until re-authorized, same
+  // as token refresh, so a dead grant cannot spam failures every run.
   const accounts = await query<AccountRow>(
     db,
-    `SELECT * FROM accounts WHERE status != 'disabled' ORDER BY updated_at ASC LIMIT ?`,
+    `SELECT * FROM accounts WHERE status = 'active' ORDER BY updated_at ASC LIMIT ?`,
     [PUSH_MAX_ACCOUNTS]
   );
 

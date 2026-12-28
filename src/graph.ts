@@ -257,15 +257,20 @@ export async function fetchEmails(
     return { error: { code: 'BAD_FOLDER', message: `未知文件夹: ${folder}`, permanent: true } };
   }
 
+  // Graph rejects $skip combined with $search outright (400: "The query
+  // parameter '$skip' is not supported with '$search'") — even $skip=0,
+  // so every keyword search used to fail. Search instead fetches
+  // skip+top rows (capped) and pages client-side below.
+  const fetchTop = keyword ? Math.min(skip + top, 50) : top;
   const params = new URLSearchParams({
-    $top: String(top),
-    $skip: String(skip),
+    $top: String(fetchTop),
     // bodyPreview is hard-capped at 255 chars by Graph; select `body` for
     // the full text. Same single Graph request either way.
     $select:
       'id,subject,from,receivedDateTime,bodyPreview,isRead,hasAttachments,parentFolderId' +
       (includeBody ? ',body' : ''),
   });
+  if (!keyword) params.set('$skip', String(skip));
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
@@ -321,7 +326,10 @@ export async function fetchEmails(
     items = [...items].sort((a, b) =>
       (b.receivedDateTime ?? '').localeCompare(a.receivedDateTime ?? '')
     );
-    const hasMore = Boolean(data['@odata.nextLink']) || items.length === top;
+    const fetched = items.length;
+    if (keyword) items = items.slice(skip, skip + top);
+    const hasMore =
+      Boolean(data['@odata.nextLink']) || fetched > skip + items.length || fetched === fetchTop;
     return { items, hasMore, nextSkip: skip + items.length };
   } catch (e) {
     return {
