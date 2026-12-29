@@ -2,6 +2,8 @@
 
 # Outlook Mail Hub
 
+![Outlook Mail Hub](docs/social-preview.png)
+
 **基于 Cloudflare 的 Outlook 批量邮箱管理 — GitHub 一键部署、Worker 单文件、Pages 上传，三种方式任选。**
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/clouddrive-code/outlook-mail-hub)
@@ -207,3 +209,7 @@ npm run dev           # wrangler dev
 ## 许可证
 
 [GPL-3.0-or-later](./LICENSE)。衍生作品也必须以 GPL-3.0 开源并提供完整源代码。
+
+## Star 历史
+
+[![Star History Chart](https://api.star-history.com/svg?repos=clouddrive-code/outlook-mail-hub&type=Date)](https://star-history.com/#clouddrive-code/outlook-mail-hub&Date)

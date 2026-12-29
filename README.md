@@ -2,6 +2,8 @@
 
 # Outlook Mail Hub
 
+![Outlook Mail Hub](docs/social-preview.png)
+
 **Bulk Outlook mailbox management on Cloudflare — one-click, single-file Worker, or Pages upload.**
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/clouddrive-code/outlook-mail-hub)
@@ -210,3 +212,7 @@ This project is a derivative work based on [roseforyou/cf-outlook-email](https:/
 [GPL-3.0-or-later](./LICENSE). Derivative works must also be open-sourced under GPL-3.0 with full source.
 
 <!-- deploy trigger 2026-12-26 -->
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=clouddrive-code/outlook-mail-hub&type=Date)](https://star-history.com/#clouddrive-code/outlook-mail-hub&Date)
